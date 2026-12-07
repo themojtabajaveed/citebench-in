@@ -1,0 +1,15 @@
+item_id,lookup_query,sc_corpus_result,evidence_status,note
+CBIN-F-001,party pairing 'State Bank of India' x 'Shree Ram Urban Infrastructure',0 pairings; party exists in 2 other SC cases,CONFIRMED FAKE pairing,Real occupant of 2020 SCC OnLine SC 341 is M. Subramaniam v. S. Janaki per SC footnote 6
+CBIN-F-002,title 'Everest Kento Cylinders',0 title matches,OPEN,SC para 15 records citation as correct but paragraph non-existent; title may be indexed differently; verify on SCC
+CBIN-F-003,title 'Urban Infrastructure Real Estate',"2 matches, both 'Urban Infrastructure Real Estate Fund v. Dharmesh S. Jain' - not the cited case",CONFIRMED not the cited case,"Cited as ICICI Bank Ltd. v. Urban Infrastructure Real Estate Ltd., (2019) 16 SCC 528"
+CBIN-F-004,title 'Dempo',1 match: Telecom District Manager Goa v. V.S. Dempo & Co. - reversed/different,CONFIRMED not the cited case,"Cited as V.S. Dempo v. Reliance Communications, (2021) 10 SCC 176"
+CBIN-F-005,title 'Canara Bank' x 'Subbaraya Setty',"1 exact match: [2018] 3 S.C.R. 884, 20-04-2018, 2018 INSC 385",CONFIRMED case exists,"Consistent with SC finding: correct citation, non-existent paragraph (REAL_WRONG_PARA)"
+CBIN-F-006,title 'Sarbjit Singh',1 match: Sarbjit Singh v. State of Punjab - not v. Union Bank of India,CONFIRMED not the cited pairing,"Cited as Sarbjit Singh v. Union Bank of India, (2022) 7 SCC 464"
+CBIN-F-007,title 'Outstanding Industrial Enterprises',0 matches,CONSISTENT with court finding,"Delhi HC Jul 2026; cited source may be ITAT/HC, not SC - corpus covers SC only"
+CBIN-F-008,title 'Orissa Corporation',1 match: CIT Orissa v. Orissa Corporation (P) Ltd. EXISTS in SC corpus,NEEDS HUMAN REVIEW,Delhi HC said not found; a same-titled SC case exists - check which reporter string the CIT(A) order cited
+CBIN-F-009,title 'Jayachandran Textile',0 matches,CONSISTENT with court finding,SC corpus only
+CBIN-F-010,title 'Veerabhadrappa',"2 matches, both Mallappa v. Mallappa Veerabhadrappa Desai - unrelated",CONSISTENT (no CIT pairing),SC corpus only
+CBIN-F-011,title 'Meenakshi Mills' x 'Commissioner of Income-tax',5 matches incl. CIT Madras v. Sri Meenakshi Mills [1967] 1 SCR 934,UNVERIFIABLE - human review,'CIT v. Sree Meenakshi Mills Ltd.' may be a real 1966 case under variant spelling; Delhi HC said not found; needs the exact reporter string cited
+CBIN-F-012,title 'Oswal Agro',7 matches; only CIT-adjacent one is Oswal Agro Mills v. Punjab SEB (2013); no CIT v. Oswal Agro Mills title,CONSISTENT (pairing not found),Title-level only; reporter-level check open
+CBIN-F-013,title 'Mohammad Nisar',0 matches,CONSISTENT with court finding,MP HC 17 Nov 2026: fabricated name crosswired with 2008 5 SCC 230
+CBIN-F-014,(order not yet obtained),not checked,OPEN,Extract cited names from the Bombay HC Quanta Logistics order
