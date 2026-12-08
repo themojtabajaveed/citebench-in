@@ -12,6 +12,7 @@ Independent labelled benchmark of real, fabricated and wrong Indian case citatio
 | `labeller.py` | 3–4. Label | `RuleLabeller`: resolution outcome → one label from the guide, with its reason |
 | `dataset.py` | — | loads the three splits from the repo CSVs |
 | `runner.py` | — | labels every item from its recorded evidence; writes the eval report |
+| `scripts/` | — | live harness: corpus metadata → JSONL index; resolver over every item → live report |
 
 **Index format** (one JSON object per line):
 
@@ -36,10 +37,26 @@ python -m pytest -v
 python -m citebench.runner          # rewrites citebench-in_verifier_eval_report.md
 ```
 
+**Live evaluation**
+
+`scripts/` runs the resolver itself over every benchmark item, against metadata indexes you export from the corpus (the exports are not in the repo).
+
+```bash
+python -m scripts.export_index --court SC -o sc.jsonl sc_2023.parquet sc_2024.parquet
+python -m scripts.export_index --court HC-Delhi -o hc_delhi.jsonl delhi_2024.csv
+python -m scripts.run_live_eval --sc sc.jsonl --hc hc_delhi.jsonl --out citebench-in_live_eval_report.md
+```
+
+- Input formats: `.parquet` is the SC form (`title, citation, case_id, cnr, decision_date, path`) and needs `pip install pandas pyarrow`. `.csv` is the HC form (`parties, case_number, cnr, decision_date, ...`) and needs only the standard library. `--court` is stamped on every record. Rows with no title are skipped. The exporter prints, per file, how many records it wrote and how many values of each key column became exact lookup keys.
+- HC records: `parties` becomes the title and `case_number` goes to `case_id`. The parser has no case-number form, so in practice HC records are found by CNR or by BM25 on the title. The export summary shows this as `case_number: 0 indexed`.
+- `--hc` can be repeated. Each index counts as one independent lookup, and FAKE_INVENTED needs misses in two. With `--sc` alone, every miss comes out UNVERIFIABLE.
+- What the report measures: the per-split and per-label TP/FP/FN, precision and recall of resolver + `RuleLabeller` against the gold labels. It lists every disagreement with the resolver's top candidate and its BM25 score.
+- What it does not measure: paragraph existence or proposition support. The index has no paragraph data, so a cited paragraph comes out UNVERIFIABLE and REAL_WRONG_PARA is never predicted. Results also depend on index coverage: a real judgment missing from every index looks invented. This report is different from `python -m citebench.runner`, which replays recorded evidence and queries nothing.
+
 **Current limitations**
 
-- No live lookup. The runner rebuilds each item's resolution from the `evidence`/`verification` fields already in the CSVs, so the report shows whether the recorded evidence supports each gold label. It does not measure the resolver. Real candidates agree by construction.
-- The resolver has not been run against the real SC/HC metadata exports yet; those exports are not in the repo. It is tested on small fixtures only.
+- No live lookup in the runner. The runner rebuilds each item's resolution from the `evidence`/`verification` fields already in the CSVs, so the report shows whether the recorded evidence supports each gold label. It does not measure the resolver. Real candidates agree by construction.
+- The resolver has not been run against the full SC/HC metadata exports yet. Those exports are not in the repo; `scripts/run_live_eval.py` is the harness for that run. It is tested on small fixtures only.
 - Name agreement is token overlap against the whole title (≥0.6 agrees, ≤0.25 disagrees, in between undecided → UNVERIFIABLE). It does not know abbreviations (`CIT` vs `Commissioner of Income Tax`) or which side a party is on.
 - There is no paragraph or proposition check: the index has no paragraph data, so a cited paragraph comes out UNVERIFIABLE unless `para_exists` is supplied.
 - A citation found by name whose cited reporter string is in no index is reported as ambiguous (UNVERIFIABLE). It is never accepted as REAL_OK.
