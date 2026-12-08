@@ -28,6 +28,15 @@ Perturbation batches (`citebench-in_perturbation_batch{N}_v0.1.csv`, picked up b
 | 11 | 50 | S-428..S-477 | T2 wrong case |
 | 12 | 50 | S-478..S-527 | T1 invented |
 
+**Weak labels.** `label_strength` (in `citebench-in_synthetic_fakes_v0.1.csv` and batches 1 and 3; `Item.label_strength`, default `standard`) is `weak` for 130 synthetic FAKE_INVENTED items whose citation is in a reporter the corpus does not index: SCC or SCC OnLine (S-021..S-040, batch 1, 66 of batch 3) or AIR (34 of batch 3). The SC/HC metadata keys on SCR, INSC and CNR only, so nothing in it can show such a citation does not exist, or that it belongs to another judgment (which would make the item FAKE_WRONG_CASE). The label rests on construction alone. A test checks the column against this rule for every synthetic item.
+
+## Human spot-check
+
+A blind 25-item spot-check scored **20/25** agreement with the gold labels. The 5 misses had two causes:
+
+1. **CBIN-F-001, F-002, F-003, F-013** (court-documented): the court's finding was not in the evidence shown, so the reviewer could not verify the label. The runner now appends the `court_finding` column, verbatim, to every court-documented item's recorded source, and the eval report lists all 16 court items with it. No label changed.
+2. **CBIN-S-021** (synthetic): its invented SCC citation cannot be disproved from the SCR-keyed corpus. Items with this property are now marked `label_strength = weak` (above).
+
 ## Verifier package
 
 `citebench/` is the reference verifier. It is pure Python (3.10+) with no runtime dependencies and makes no network calls.

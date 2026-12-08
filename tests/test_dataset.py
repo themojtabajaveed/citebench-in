@@ -1,11 +1,13 @@
 """Loader tests on the real CSVs in the repo (no network, no generated data)."""
 import re
+from collections import Counter
 from pathlib import Path
 
 import pytest
 
 from citebench.dataset import (
-    DEFAULT_DATA_DIR, NON_ITEM_FILES, SPLIT_FILES, Split, load_all, load_split,
+    DEFAULT_DATA_DIR, NON_ITEM_FILES, SPLIT_FILES, STANDARD, UNINDEXED_REPORTERS, WEAK,
+    Split, load_all, load_split,
 )
 from citebench.labeller import Label
 from citebench.parser import parse_citation
@@ -130,6 +132,22 @@ def test_neutral_variants_match_base_case_id():
         assert it.parse().key == parse_citation(BY_ID[it.base_item].row["case_id"]).key
 
 
+def test_weak_labels_are_exactly_the_undisprovable_inventions():
+    # Spot-check miss CBIN-S-021: an invented SCC citation cannot be disproved from
+    # the SCR/INSC/CNR-keyed corpus. Every such item must say so in its CSV row.
+    for it in ITEMS:
+        want = (it.split is Split.SYNTHETIC and it.label is Label.FAKE_INVENTED
+                and it.parse().reporter in UNINDEXED_REPORTERS)
+        assert it.label_strength == (WEAK if want else STANDARD), it.item_id
+        if want:
+            assert it.row["label_strength"] == WEAK, it.item_id  # explicit, not a default
+    weak = Counter(it.source_file for it in ITEMS if it.label_strength == WEAK)
+    assert weak == {"citebench-in_synthetic_fakes_v0.1.csv": 20,  # S-021..S-040
+                    "citebench-in_perturbation_batch1_v0.1.csv": 10,
+                    "citebench-in_perturbation_batch3_v0.1.csv": 100}
+    assert BY_ID["CBIN-S-021"].label_strength == WEAK
+
+
 # --- loader behaviour on small fixture CSVs ----------------------------------------
 
 COURT_HEADER = "item_id,citation_as_cited,court_finding,label,source_order,source_url\n"
@@ -159,6 +177,25 @@ def test_human_label_overrides(tmp_path):
     [it] = load_split(Split.SYNTHETIC, tmp_path)
     assert it.label is Label.UNVERIFIABLE and it.label_status == "human"
     assert it.text == "A v. B, (2015) 2 SCC 1"
+
+
+def test_label_strength_column(tmp_path):
+    p = tmp_path / "citebench-in_synthetic_fakes_v0.1.csv"
+    header = ("item_id,case_name_as_cited,citation_as_cited,true_label,mutation,source_case_ids,"
+              "split,human_label,notes,actual_max_para,verification,label_strength\n")
+    (tmp_path / "citebench-in_perturbation_batch1_v0.1.csv").write_text(
+        "item_id,citation_as_cited,label,base_item,perturbation_type,evidence,"
+        "verification,actual_max_para\n"
+        "CBIN-S-901,\"A v. B, [2024] 1 S.C.R. 1\",FAKE_INVENTED,x,T1,e,v,\n", encoding="utf-8")
+    p.write_text(header + "CBIN-S-900,A v. B,(2015) 2 SCC 1,FAKE_INVENTED,m,s,synthetic,,,,,weak\n",
+                 encoding="utf-8")
+    a, b = load_split(Split.SYNTHETIC, tmp_path)
+    assert a.label_strength == WEAK
+    assert b.label_strength == STANDARD  # file without the column
+    p.write_text(header + "CBIN-S-900,A v. B,(2015) 2 SCC 1,FAKE_INVENTED,m,s,synthetic,,,,,shaky\n",
+                 encoding="utf-8")
+    with pytest.raises(ValueError, match="CBIN-S-900.*unknown label_strength"):
+        list(load_split(Split.SYNTHETIC, tmp_path))
 
 
 def test_missing_split_file_raises(tmp_path):
