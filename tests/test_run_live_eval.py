@@ -33,7 +33,7 @@ def write_hc_csv(path):
 
 
 def test_runs_every_item():
-    assert len(OUTCOMES) == 499
+    assert len(OUTCOMES) == 743
     assert {o.item.split for o in OUTCOMES} == set(Split)
 
 
