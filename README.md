@@ -1,6 +1,33 @@
 # citebench-in
 Independent labelled benchmark of real, fabricated and wrong Indian case citations, plus an open reference verifier and MCP server. Private work in progress.
 
+## Dataset
+
+743 items in three splits that never mix (`citebench/dataset.py` loads them):
+
+| split | items | files |
+|---|---:|---|
+| court_documented | 16 | `citebench-in_seed_fake_court_documented.csv` |
+| real_candidate | 200 | `citebench-in_seed100_real_candidates.csv` (SC 2024), `citebench-in_seed50_{bombay,delhi}_hc_real_candidates.csv` |
+| synthetic | 527 | `citebench-in_synthetic_fakes_v0.1.csv` (60) + perturbation batches 1–12 (467) |
+
+Perturbation batches (`citebench-in_perturbation_batch{N}_v0.1.csv`, picked up by glob; types per `citebench-in_perturbation_generator_design_v0.1.md`):
+
+| batch | items | ids | type |
+|---|---:|---|---|
+| 1 | 10 | S-061..S-070 | T1 invented |
+| 2 | 10 | S-071..S-080 | T2 wrong case (5), T3 wrong para (5) |
+| 3 | 100 | S-081..S-180 | T1 invented |
+| 4 | 50 | S-181..S-230 | T2 wrong case |
+| 5 | 23 | S-231..S-253 | T3 wrong para |
+| 6 | 30 | S-254..S-283 | T5 neutral-citation format variant (REAL_OK) |
+| 7 | 15 | S-284..S-298 | T4 unsupported proposition: 10 UNSUPPORTED (PARTIAL / DOES_NOT_SUPPORT), 5 REAL_OK controls (SUPPORTS) |
+| 8 | 50 | S-299..S-348 | T1 invented |
+| 9 | 50 | S-349..S-398 | T2 wrong case |
+| 10 | 29 | S-399..S-427 | T3 wrong para |
+| 11 | 50 | S-428..S-477 | T2 wrong case |
+| 12 | 50 | S-478..S-527 | T1 invented |
+
 ## Verifier package
 
 `citebench/` is the reference verifier. It is pure Python (3.10+) with no runtime dependencies and makes no network calls.
@@ -60,4 +87,4 @@ python -m scripts.run_live_eval --sc sc.jsonl --hc hc_delhi.jsonl --out citebenc
 - Name agreement is token overlap against the whole title (≥0.6 agrees, ≤0.25 disagrees, in between undecided → UNVERIFIABLE). It does not know abbreviations (`CIT` vs `Commissioner of Income Tax`) or which side a party is on.
 - There is no paragraph or proposition check: the index has no paragraph data, so a cited paragraph comes out UNVERIFIABLE unless `para_exists` is supplied.
 - A citation found by name whose cited reporter string is in no index is reported as ambiguous (UNVERIFIABLE). It is never accepted as REAL_OK.
-- Evidence gaps the report surfaces: 40 synthetic v0.1 items have no recorded verification; CBIN-S-272 has an empty `case_id`; most court-documented items have a single SC-only title search, which is one lookup where the pipeline asks for two.
+- Evidence gaps the report surfaces: 40 synthetic v0.1 items have no recorded verification; CBIN-S-272 has an empty `case_id`; batches 7, 8 and 12 (115 items) record verification methods the runner does not parse yet (`manual paragraph read`, `name+citation lookup`), so they come out UNVERIFIABLE; most court-documented items have a single SC-only title search, which is one lookup where the pipeline asks for two.

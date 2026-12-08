@@ -25,7 +25,7 @@ def _split(s):
 def test_split_sizes():
     assert len(_split(Split.COURT_DOCUMENTED)) == 16
     assert len(_split(Split.REAL_CANDIDATE)) == 200
-    assert len(_split(Split.SYNTHETIC)) == 283
+    assert len(_split(Split.SYNTHETIC)) == 527
 
 
 def test_every_csv_is_accounted_for():
@@ -86,18 +86,26 @@ def test_hc_items_resolve_to_their_cnr():
 
 EXPECTED_LABEL = {"T1": Label.FAKE_INVENTED, "T2": Label.FAKE_WRONG_CASE,
                   "T3": Label.REAL_WRONG_PARA, "T5": Label.REAL_OK}
+_SUPPORT_GRADE = re.compile(r"Support grade: (SUPPORTS|PARTIAL|DOES_NOT_SUPPORT)\b")
 
 
 def test_perturbation_type_matches_label():
     batches = [it for it in _split(Split.SYNTHETIC) if it.row.get("perturbation_type")]
-    assert len(batches) == 223
+    assert len(batches) == 467
     for it in batches:
-        assert it.label is EXPECTED_LABEL[it.perturbation[:2]], it.item_id
+        if it.perturbation.startswith("T4"):
+            # T4 includes SUPPORTS controls: the paragraph does hold the proposition,
+            # so the pipeline label is REAL_OK; PARTIAL / DOES_NOT_SUPPORT are UNSUPPORTED.
+            [grade] = _SUPPORT_GRADE.findall(it.row["evidence"])
+            want = Label.REAL_OK if grade == "SUPPORTS" else Label.UNSUPPORTED
+            assert it.label is want, it.item_id
+        else:
+            assert it.label is EXPECTED_LABEL[it.perturbation[:2]], it.item_id
 
 
 def test_wrong_para_items_cite_beyond_actual_max_para():
     wrong_para = [it for it in _split(Split.SYNTHETIC) if it.label is Label.REAL_WRONG_PARA]
-    assert len(wrong_para) == 48
+    assert len(wrong_para) == 77
     for it in wrong_para:
         assert it.cited_para is not None and it.actual_max_para is not None, it.item_id
         assert it.cited_para > it.actual_max_para, it.item_id
@@ -105,7 +113,7 @@ def test_wrong_para_items_cite_beyond_actual_max_para():
 
 def test_wrong_case_items_reuse_base_citation_under_another_name():
     t2 = [it for it in _split(Split.SYNTHETIC) if (it.perturbation or "").startswith("T2")]
-    assert len(t2) == 55
+    assert len(t2) == 155
     for it in t2:
         p, base = it.parse(), BY_ID[it.base_item].parse()
         assert p.key == base.key, it.item_id
