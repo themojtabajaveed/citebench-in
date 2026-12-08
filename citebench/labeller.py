@@ -1,6 +1,6 @@
 """Labeller interface (label pipeline stages 3-4: resolution outcome -> label).
 
-The resolver (stage 2) is not built yet. It will hand a ``Resolution`` to a
+The resolver (stage 2, ``citebench.resolver``) hands a ``Resolution`` to a
 ``Labeller``, which returns one label from the label guide with its reason.
 ``RuleLabeller`` encodes label_pipeline_v0.1 exactly. Anything it cannot
 decide goes to UNVERIFIABLE, never to a guessed label.

@@ -1,7 +1,7 @@
 [project]
 name = "citebench"
 version = "0.1.0"
-description = "CiteBench-IN reference verifier: citation parser, dataset loader, labeller"
+description = "CiteBench-IN reference verifier: citation parser, dataset loader, resolver, labeller, eval runner"
 requires-python = ">=3.10"
 dependencies = []
 
