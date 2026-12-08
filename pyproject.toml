@@ -1,0 +1,13 @@
+[project]
+name = "citebench"
+version = "0.1.0"
+description = "CiteBench-IN reference verifier: citation parser, dataset loader, labeller"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
