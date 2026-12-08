@@ -1,12 +1,15 @@
 """Runner tests on the real CSVs in the repo (no network)."""
+import dataclasses
+import re
 from pathlib import Path
 
 import pytest
 
-from citebench.dataset import DEFAULT_DATA_DIR, Split
-from citebench.labeller import Label
+from citebench.dataset import DEFAULT_DATA_DIR, STANDARD, Split
+from citebench.labeller import Label, Resolution, Support
 from citebench.runner import (
-    COURT_FINDING_SEP, DEFAULT_REPORT, LIMITATION, SPOT_CHECK, main, render_report, run,
+    COURT_FINDING_SEP, DEFAULT_REPORT, LIMITATION, SPOT_CHECK, main, recorded_resolution,
+    render_report, run,
 )
 
 OUTCOMES = run()
@@ -41,16 +44,73 @@ def test_every_disagreement_is_listed():
 def test_perturbation_batch_disagreements_are_pinned():
     batches = [o for o in OUTCOMES if o.item.source_file.startswith("citebench-in_perturbation")]
     assert len(batches) == 467
-    bad = {o.item.item_id: o.source for o in batches if not o.agrees}
-    assert all(o.decision.reason == "no usable recorded evidence" for o in batches if not o.agrees)
-    assert bad.pop("CBIN-S-272").endswith("evidence names no case_id")  # empty case_id, see test_dataset
-    # Batches 7-12 record two verification methods the runner does not parse yet:
-    # T1 "name+citation lookup" (batches 8, 12) and T4 "manual paragraph read" (batch 7).
-    unparsed = {"name+citation lookup": 100, "manual paragraph read": 15}
-    for method, n in unparsed.items():
-        ids = {i for i, src in bad.items() if f"unrecognised verification method: {method}" in src}
-        assert len(ids) == n, method
-    assert len(bad) == sum(unparsed.values())
+    bad = {o.item.item_id: o for o in batches if not o.agrees}
+    assert set(bad) == {"CBIN-S-272"}  # empty case_id, see test_dataset
+    assert bad["CBIN-S-272"].source.endswith("evidence names no case_id")
+    assert bad["CBIN-S-272"].decision.reason == "no usable recorded evidence"
+    assert not any("unrecognised verification method" in o.source for o in OUTCOMES)
+
+
+def _by_method(method):
+    return [o for o in OUTCOMES if o.item.split is Split.SYNTHETIC
+            and (o.item.row.get("verification") or "").startswith(method)]
+
+
+def test_name_citation_lookup_is_two_failed_lookups():
+    # T1 batches 8 and 12: misses in SC metadata (name and SCR citation column) and in
+    # Bombay/Delhi HC metadata = two independent lookups -> FAKE_INVENTED.
+    t1 = _by_method("name+citation lookup")
+    files = {o.item.source_file for o in t1}
+    assert files == {"citebench-in_perturbation_batch8_v0.1.csv",
+                     "citebench-in_perturbation_batch12_v0.1.csv"}
+    assert len(t1) == sum(1 for o in OUTCOMES if o.item.source_file in files)
+    for o in t1:
+        assert o.resolution == Resolution(matched=False, failed_lookups=2), o.item.item_id
+        assert o.item.label is o.decision.label is Label.FAKE_INVENTED, o.item.item_id
+        # Invented SCR citations: the corpus can disprove them, so the label is not weak.
+        assert o.item.parse().reporter == "SCR" and o.item.label_strength == STANDARD
+
+
+def test_name_citation_lookup_needs_the_citation_miss():
+    o = _by_method("name+citation lookup")[0]
+    ev = o.item.row["evidence"].replace("absent from the SC corpus citation column", "checked")
+    item = dataclasses.replace(o.item, row={**o.item.row, "evidence": ev})
+    res, src = recorded_resolution(item, {})
+    assert res is None and src.endswith("evidence does not record the citation miss")
+
+
+def test_manual_paragraph_read_grades_the_proposition():
+    # T4 batch 7: the quoted paragraph's support grade decides REAL_OK vs UNSUPPORTED.
+    t4 = _by_method("manual paragraph read")
+    assert len(t4) == sum(1 for o in OUTCOMES
+                          if o.item.source_file == "citebench-in_perturbation_batch7_v0.1.csv")
+    for o in t4:
+        [grade] = re.findall(r"Support grade: (\w+)", o.item.row["evidence"])
+        r = o.resolution
+        assert r.proposition_given and r.support is Support(grade), o.item.item_id
+        assert r.cited_para == o.item.cited_para and r.para_exists is True
+        want = Label.REAL_OK if grade == "SUPPORTS" else Label.UNSUPPORTED
+        assert o.item.label is o.decision.label is want, o.item.item_id
+        assert o.decision.support is r.support
+
+
+@pytest.mark.parametrize("change,reason", [
+    (lambda ev: ev.replace("Support grade: ", ""), "exactly one support grade"),
+    (lambda ev: ev + " Support grade: PARTIAL", "exactly one support grade"),
+    (lambda ev: ev.replace("Para 7 text", "Para 8 text", 1), "does not quote the cited paragraph"),
+])
+def test_manual_paragraph_read_refuses_unclear_evidence(change, reason):
+    o = BY_ID["CBIN-S-284"]  # para 7, SUPPORTS
+    item = dataclasses.replace(o.item, row={**o.item.row, "evidence": change(o.item.row["evidence"])})
+    res, src = recorded_resolution(item, {})
+    assert res is None and reason in src
+
+
+def test_unknown_verification_method_is_refused():
+    o = BY_ID["CBIN-S-284"]
+    item = dataclasses.replace(o.item, row={**o.item.row, "verification": "vibe check 2026-12-08"})
+    assert recorded_resolution(item, {}) == (
+        None, "unrecognised verification method: vibe check 2026-12-08")
 
 
 def test_wrong_para_uses_recorded_actual_max_para():
@@ -91,7 +151,8 @@ def test_court_evidence_states_the_court_finding():
         "lookup evidence: CONFIRMED not the cited case; court finding: Non-existent citation")
     # Labels and disagreement counts are unchanged by the added text.
     assert sum(not o.agrees for o in court) == 14
-    assert sum(not o.agrees for o in OUTCOMES) == 170
+    # 170 before batches 7/8/12 were parsed (milestone 6), less their 115 items.
+    assert sum(not o.agrees for o in OUTCOMES) == 55
 
 
 def test_main_writes_report(tmp_path, capsys):
