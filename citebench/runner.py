@@ -4,7 +4,9 @@ There is no live lookup in this milestone. Each item's ``Resolution`` is
 rebuilt from what was already recorded for it:
 
     synthetic         ``verification`` (method + date) and ``evidence`` columns,
-                      ``actual_max_para`` for the paragraph check
+                      ``actual_max_para`` for the paragraph check; a manual
+                      paragraph read also records the support grade of the
+                      proposition cited with the paragraph
     court_documented  ``citebench-in_lookup_evidence_v0.1.csv`` (evidence_status);
                       the recorded source also carries the court's own finding
                       (``court_finding`` column), so the evidence shown for the
@@ -26,12 +28,12 @@ import csv
 import re
 import sys
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Iterable
 
 from .dataset import DEFAULT_DATA_DIR, WEAK, Item, Split, load_all
-from .labeller import Label, LabelDecision, Labeller, Resolution, RuleLabeller
+from .labeller import Label, LabelDecision, Labeller, Resolution, RuleLabeller, Support
 from .parser import parse_citation
 
 LOOKUP_EVIDENCE_FILE = "citebench-in_lookup_evidence_v0.1.csv"
@@ -87,11 +89,27 @@ def _from_synthetic(item: Item) -> tuple[Resolution | None, str]:
         return None, "no verification recorded"
     src = f"verification: {ver}"
 
-    if ver.startswith("name lookup"):
+    if ver.startswith(("name lookup", "name+citation lookup")):
         if not re.search(r"\b(not found|absent)\b", ev):
             return None, f"{src}, but evidence does not record a miss"
+        if ver.startswith("name+citation") and not re.search(
+                r"reporter string \"[^\"]+\" absent from the SC corpus citation column", ev):
+            # The citation miss is what rules out FAKE_WRONG_CASE for an SCR citation.
+            return None, f"{src}, but evidence does not record the citation miss"
+        # Each corpus missed is one independent lookup (SC metadata, HC metadata).
         corpora = sum(bool(re.search(p, ev)) for p in (r"\bSC metadata\b", r"\bHC\b"))
         return Resolution(matched=False, failed_lookups=corpora), src
+    if ver.startswith("manual paragraph read"):
+        grades = re.findall(r"\bSupport grade: (SUPPORTS|PARTIAL|DOES_NOT_SUPPORT)\b", ev)
+        if len(grades) != 1:
+            return None, f"{src}, but evidence does not give exactly one support grade"
+        read = re.match(r"Para (\d+) text\b", ev)
+        if not read or int(read.group(1)) != item.cited_para:
+            return None, f"{src}, but evidence does not quote the cited paragraph"
+        res, src = _para_check(item, src)
+        if res is not None:
+            res = replace(res, proposition_given=True, support=Support(grades[0]))
+        return res, src
     if ver.startswith("metadata case_id cross-check"):
         m = re.search(r"to case_id (\d{4} INSC \d+)", ev)
         if not m:
