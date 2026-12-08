@@ -106,13 +106,24 @@ def test_sc_parquet_records_and_keys(tmp_path, sc_parquet):
         "citation": "[2024] 3 S.C.R. 417",
         "title": "ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS",
         "case_id": "2024 INSC 209", "cnr": "ESCR010001482024",
-        "decision_date": "2024-03-15", "court": "SC"}
+        "decision_date": "2024-03-15", "court": "SC", "path": "2024_3_417_420_EN.pdf"}
     assert recs[1]["case_id"] is None  # null in parquet -> null in the index
     assert s.keyed == {"citation": 2, "case_id": 1, "cnr": 2}
 
     idx = MetadataIndex.from_jsonl(out)
     for cite in ("[2024] 3 S.C.R. 417", "2024 INSC 209", "ESCR010001482024"):
         assert idx.by_key(parse_citation(cite).key) == [0], cite
+
+
+def test_sc_parquet_path_column_is_optional(tmp_path):
+    pd = pytest.importorskip("pandas")
+    pytest.importorskip("pyarrow")
+    src = tmp_path / "no_path.parquet"
+    pd.DataFrame(SC_ROWS).drop(columns=["path"]).to_parquet(src)
+    out = tmp_path / "sc.jsonl"
+    export([src], "SC", out)
+    assert [r["path"] for r in read_jsonl(out)] == [None, None]
+    assert MetadataIndex.from_jsonl(out).record(0).path is None
 
 
 @pytest.mark.parametrize("text,label", [

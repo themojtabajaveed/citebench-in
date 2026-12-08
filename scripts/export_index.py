@@ -3,8 +3,9 @@
 Input forms, chosen by file extension:
 
     .parquet  Supreme Court metadata: columns title, citation, case_id, cnr,
-              decision_date (path and any others are ignored). Lookup keys:
-              citation, case_id (INSC neutral citation), cnr.
+              decision_date, and path when present (the judgment PDF on
+              the S3 mirror, read by the RAG stage); others are ignored.
+              Lookup keys: citation, case_id (INSC neutral citation), cnr.
     .csv      High Court metadata: columns parties, case_number, cnr,
               decision_date (others ignored). No reporter citation. title is
               the parties string, case_number goes to case_id. Lookup keys:
@@ -38,6 +39,7 @@ from typing import Iterable, Iterator
 from citebench.parser import parse_citation
 
 SC_COLUMNS = ("title", "citation", "case_id", "cnr", "decision_date")
+SC_OPTIONAL = ("path",)  # judgment PDF path on the S3 mirror (citebench.rag)
 HC_COLUMNS = ("parties", "case_number", "cnr", "decision_date")
 # Source column -> index field, per form. Order is the order keys are reported.
 SC_KEYS = {"citation": "citation", "case_id": "case_id", "cnr": "cnr"}
@@ -102,10 +104,12 @@ def _read_parquet(path: Path) -> Iterator[dict]:
     except ImportError as e:
         raise RuntimeError(f"{path}: parquet input needs pandas and pyarrow "
                            f"(python -m pip install pandas pyarrow): {e}") from None
-    _check_columns(path, pq.read_schema(path).names, SC_COLUMNS)
-    df = pd.read_parquet(path, columns=list(SC_COLUMNS))
+    names = pq.read_schema(path).names
+    _check_columns(path, names, SC_COLUMNS)
+    cols = [*SC_COLUMNS, *(c for c in SC_OPTIONAL if c in names)]
+    df = pd.read_parquet(path, columns=cols)
     for row in df.astype(object).itertuples(index=False):
-        yield dict(zip(SC_COLUMNS, row))
+        yield dict(zip(cols, row))
 
 
 def _read_csv(path: Path) -> Iterator[dict]:
@@ -118,7 +122,8 @@ def _read_csv(path: Path) -> Iterator[dict]:
 def _sc_record(row: dict, court: str) -> dict:
     return {"citation": _str(row["citation"]), "title": _str(row["title"]),
             "case_id": _str(row["case_id"]), "cnr": _str(row["cnr"]),
-            "decision_date": _date(row["decision_date"]), "court": court}
+            "decision_date": _date(row["decision_date"]), "court": court,
+            "path": _str(row.get("path"))}
 
 
 def _hc_record(row: dict, court: str) -> dict:

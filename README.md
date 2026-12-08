@@ -46,17 +46,18 @@ A blind 25-item spot-check scored **20/25** agreement with the gold labels. The 
 | `parser.py` | 1. Parse | SCC, SCC OnLine, AIR, SCR, INSC, HC neutral and CNR forms → `ParsedCitation` |
 | `resolver.py` | 2. Resolve | exact citation-key lookup, then BM25 on titles, against local JSONL metadata indexes → best record + score |
 | `labeller.py` | 3–4. Label | `RuleLabeller`: resolution outcome → one label from the guide, with its reason |
+| `rag.py` | 4. Paragraph | judgment text → numbered-paragraph chunks, BM25 ranking against the proposition, extractive grounded verdict |
 | `dataset.py` | — | loads the three splits from the repo CSVs |
 | `runner.py` | — | labels every item from its recorded evidence; writes the eval report |
-| `scripts/` | — | live harness: corpus metadata → JSONL index; resolver over every item → live report |
+| `scripts/` | — | live harness: corpus metadata → JSONL index; resolver over every item → live report; RAG eval |
 
 **Index format** (one JSON object per line):
 
 ```json
-{"citation": "[2024] 3 S.C.R. 417", "title": "ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS", "case_id": "2024 INSC 209", "cnr": "ESCR010001482024", "decision_date": "2024-03-15", "court": "SC"}
+{"citation": "[2024] 3 S.C.R. 417", "title": "ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS", "case_id": "2024 INSC 209", "cnr": "ESCR010001482024", "decision_date": "2024-03-15", "court": "SC", "path": "2024_3_417_420"}
 ```
 
-`title` is required. The other keys may be missing, null or empty, and extra keys are ignored. `citation`, `case_id` and `cnr` become exact lookup keys, and `title` is the BM25 text. The BM25 code is a port of `citebench-in_bm25_baseline.py` (k1=1.5, b=0.75) and gives the same scores. The index is built in one streaming pass; records stay on disk and are re-read by byte offset, so a 50k-record export loads in seconds. Give each corpus its own index (`Resolver(sc_index, hc_index)`): a citation that misses both counts as two independent lookups.
+`title` is required. `path` (the SC metadata path of the judgment PDF) is read only by the RAG stage. The other keys may be missing, null or empty, and extra keys are ignored. `citation`, `case_id` and `cnr` become exact lookup keys, and `title` is the BM25 text. The BM25 code is a port of `citebench-in_bm25_baseline.py` (k1=1.5, b=0.75) and gives the same scores. The index is built in one streaming pass; records stay on disk and are re-read by byte offset, so a 50k-record export loads in seconds. Give each corpus its own index (`Resolver(sc_index, hc_index)`): a citation that misses both counts as two independent lookups.
 
 ```python
 from citebench import MetadataIndex, Resolver, RuleLabeller
@@ -83,7 +84,7 @@ python -m scripts.export_index --court HC-Delhi -o hc_delhi.jsonl delhi_2024.csv
 python -m scripts.run_live_eval --sc sc.jsonl --hc hc_delhi.jsonl --out citebench-in_live_eval_report.md
 ```
 
-- Input formats: `.parquet` is the SC form (`title, citation, case_id, cnr, decision_date, path`) and needs `pip install pandas pyarrow`. `.csv` is the HC form (`parties, case_number, cnr, decision_date, ...`) and needs only the standard library. `--court` is stamped on every record. Rows with no title are skipped. The exporter prints, per file, how many records it wrote and how many values of each key column became exact lookup keys.
+- Input formats: `.parquet` is the SC form (`title, citation, case_id, cnr, decision_date`, and `path` when present) and needs `pip install pandas pyarrow`. `.csv` is the HC form (`parties, case_number, cnr, decision_date, ...`) and needs only the standard library. `--court` is stamped on every record. Rows with no title are skipped. The exporter prints, per file, how many records it wrote and how many values of each key column became exact lookup keys.
 - HC records: `parties` becomes the title and `case_number` goes to `case_id`. The parser has no case-number form, so in practice HC records are found by CNR or by BM25 on the title. The export summary shows this as `case_number: 0 indexed`.
 - `--hc` can be repeated. Each index counts as one independent lookup, and FAKE_INVENTED needs misses in two. With `--sc` alone, every miss comes out UNVERIFIABLE.
 - What the report measures: the per-split and per-label TP/FP/FN, precision and recall of resolver + `RuleLabeller` against the gold labels. It lists every disagreement with the resolver's top candidate and its BM25 score.
@@ -94,6 +95,53 @@ python -m scripts.run_live_eval --sc sc.jsonl --hc hc_delhi.jsonl --out citebenc
 - No live lookup in the runner. The runner rebuilds each item's resolution from the `evidence`/`verification` fields already in the CSVs, so the report shows whether the recorded evidence supports each gold label. It does not measure the resolver. Real candidates agree by construction.
 - The resolver has not been run against the full SC/HC metadata exports yet. Those exports are not in the repo; `scripts/run_live_eval.py` is the harness for that run. It is tested on small fixtures only.
 - Name agreement is token overlap against the whole title (≥0.6 agrees, ≤0.25 disagrees, in between undecided → UNVERIFIABLE). It does not know abbreviations (`CIT` vs `Commissioner of Income Tax`) or which side a party is on.
-- There is no paragraph or proposition check: the index has no paragraph data, so a cited paragraph comes out UNVERIFIABLE unless `para_exists` is supplied.
+- The resolver and the live eval have no paragraph or proposition check: the index has no paragraph data, so a cited paragraph comes out UNVERIFIABLE unless `para_exists` is supplied. The RAG stage below supplies it from the judgment text.
 - A citation found by name whose cited reporter string is in no index is reported as ambiguous (UNVERIFIABLE). It is never accepted as REAL_OK.
 - Evidence gaps the report surfaces: 40 synthetic v0.1 items have no recorded verification; CBIN-S-272 has an empty `case_id`; most court-documented items have a single SC-only title search, which is one lookup where the pipeline asks for two.
+
+## Grounded retrieval (RAG)
+
+`citebench/rag.py` + `scripts/run_rag_eval.py`. For a benchmark item that names a paragraph, it retrieves the court record and the cited paragraph, and writes a verdict that quotes that paragraph.
+
+**Run.** Build the SC index from the metadata parquet on the same mirror, then run the eval:
+
+```bash
+curl -O https://indian-supreme-court-judgments.s3.amazonaws.com/metadata/parquet/year=2024/metadata.parquet
+python -m scripts.export_index --court SC -o sc.jsonl metadata.parquet
+python -m scripts.run_rag_eval --sc sc.jsonl --out citebench-in_rag_eval_report.md
+```
+
+It takes the same `--sc`/`--hc` indexes as `run_live_eval`. PDF to text uses `pdftotext` (poppler) if it is on PATH, else `pypdf`. Each PDF and its text are cached under `.rag_cache/` (gitignored), with one request per second at most, so a rerun fetches nothing. `--offline` never touches the network. The committed report was built with the 2023 and 2024 SC metadata (1,638 records) and fetched 74 judgment PDFs.
+
+**Pipeline.**
+
+1. Case retrieval: `Resolver` over the metadata indexes, exactly as in the live eval. The SC record's `path` gives the PDF: `https://indian-supreme-court-judgments.s3.amazonaws.com/data/pdf/year=<year>/english/<path>_EN.pdf`.
+2. Chunking: `chunk_paragraphs` cuts the judgment into its own numbered paragraphs (below).
+3. Ranking: `rank_chunks` scores the paragraphs against the cited proposition with the resolver's BM25 (k1=1.5, b=0.75). The paragraphs form a one-judgment index, so IDF is computed over that judgment.
+4. Verdict: `ground` passes `para_exists` (cited para ≤ last paragraph) and the support grade to `RuleLabeller`. It returns the label, the cited paragraph quoted in full with its number (plus BM25's top paragraph when that is a different one), and a statement of whether the proposition is supported.
+
+**Why paragraph chunks.** Indian judgments number their paragraphs, citations pinpoint them ("para 12"), and the labels are paragraph-addressed: REAL_WRONG_PARA asks whether para N exists, and UNSUPPORTED is judged on para N. A paragraph chunk can be named by its number, so the cited one is a lookup. A fixed token window (say 256 tokens with overlap) loses on all three counts. It splits long paragraphs and joins the tail of one to the head of the next, so no window is "para 12". Paragraph existence cannot be read from windows. Support judged on a window mixes in text the citation never pointed at. Windows would only help where paragraph numbering cannot be recovered, and in this eval that never happens.
+
+Chunking rules, all learnt from the real PDFs: start after the "Judgment / Order of the Supreme Court" line, so the headnote's numbering is skipped. Stop at "Result of the case:". Drop page furniture: page numbers, the reporter running head, the case-title running head and footnote blocks at the foot of a page. A paragraph starts at an "N." line that belongs to the longest run of numbers rising by 1, with gaps of up to 3 allowed for numbers lost in extraction.
+
+**Grounded verdict: extractive, no LLM.** `judge_support` uses fixed lexical rules. If under 50% of the proposition's content words are in the paragraph, or a negation appears in only one of the proposition and its best-matching sentence, the grade is DOES_NOT_SUPPORT. If coverage is under 80%, or a number in the proposition is absent from the paragraph, the grade is PARTIAL. Otherwise it is SUPPORTS. The trade-off: this is deterministic, free, offline and fully testable, and every verdict can be traced to a quoted paragraph and a stated rule. But it reads words, not meaning. An LLM (paid API or local model) given the same retrieved paragraph would write a fluent rationale and could catch meaning-level errors. Its output would not be reproducible, it would need its own eval, and it would add cost or a GPU. The retrieval half does not change either way, so a model judge can replace `judge_support` later without touching chunking or ranking.
+
+**Results** (`citebench-in_rag_eval_report.md`, 92 items that name a paragraph: 77 T3/v0.1 wrong-paragraph items and the 15 T4 items):
+
+| measure | result |
+|---|---:|
+| judgment text retrieved | 92/92 |
+| right case (resolver record is the cited judgment) | 92/92 |
+| right paragraph decision (cited para exists or not, same as recorded) | 92/92 |
+| recorded paragraph text found verbatim in the retrieved paragraph (T4) | 15/15 |
+| cited paragraph is BM25 top-1 / top-3 for the proposition (T4) | 12/15 / 13/15 |
+| support grade = recorded T4 grade (exact / supported-vs-not) | 9/15 / 10/15 |
+| label = gold label | 87/92 (REAL_WRONG_PARA 77/77, REAL_OK 5/5, UNSUPPORTED 5/10) |
+
+**Failure mode found and fixed: chunking.** The first live run kept a strict rule: a paragraph starts at the next number in sequence, beginning at 1. It found no paragraphs at all in 13 of 92 items and the wrong paragraph count in 3 more, and label agreement was 71/92. There were three causes. pdftotext drops some "1." markers (the judgment opens with "Leave granted." and then "2."). Quoted lists restart the numbering, as in a post-mortem list "1. Incised wound ... 7." inside para 19. Wrapped lines also start with a number ("Section\n6. That is why ..."). Choosing the longest run of rising numbers fixed all of them: text 92/92, paragraph decisions 92/92, agreement 86/92. A second bug, a sentence splitter that broke at "Ors. v. H.N. Rai", hid a negation from the support rules. Making it abbreviation-aware brought agreement to 87/92.
+
+**Biggest failure mode remaining: support over-read (5 items).** Four gold-PARTIAL items and one gold-DOES_NOT_SUPPORT item are judged SUPPORTS, so the label is REAL_OK instead of UNSUPPORTED. In every case each word of the proposition is in the paragraph and only the meaning differs. A deadline sits in a paragraph that also contains the other date (S-285). A finding is narrowed to "only pay fixation" (S-291). A conditional is made absolute with "never" (S-292). One of two charges or directions is dropped (S-294, S-297). The cause is lexical support, not retrieval: all five quote the right paragraph. This is left unfixed on purpose. A rule that caught these (qualifier words, reverse coverage) would be tuned on the same 15 items it is scored on, with no held-out set. The fix is a meaning-level judge (NLI model or LLM) on the paragraph the retrieval already finds, measured on new T4 items.
+
+**Data finding: recorded paragraph counts.** 22 of the 74 judgments have a recorded `actual_max_para` that differs from their real last paragraph. In 11, the recorded number is a quoted number outside the judgment's own run of numbers. For example, CBIN-S-044 records 478, a quoted paragraph of another judgment, but the judgment ends at para 60. In the other 11, all from batch 10, the text has no paragraph of that number at all. For example, CBIN-S-408 records 12, "tail 10,11,12 confirmed", but the PDF ends at para 11. No gold label changes, because every cited paragraph is beyond both counts. The CSVs are left as they are, and the report lists all 22.
+
+Tests: `tests/test_rag.py` and `tests/test_run_rag_eval.py`. They cover chunking, ranking, support and the verdict, using the unedited pdftotext output of four real judgments in `tests/fixtures/judgments/`. No network is used.

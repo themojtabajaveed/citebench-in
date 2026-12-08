@@ -7,12 +7,14 @@ Index format (JSONL, UTF-8, one JSON object per line; blank lines skipped):
      "case_id": "2024 INSC 209",
      "cnr": "ESCR010001482024",
      "decision_date": "2024-03-15",
-     "court": "SC"}
+     "court": "SC",
+     "path": "2024_3_417_420"}
 
-``title`` is required (a non-empty string). The other five keys may be
-missing, null or "". Unknown keys are ignored. ``citation``, ``case_id``
-and ``cnr`` are each run through ``parse_citation``; any that parse become
-exact lookup keys for the record. ``title`` is the only BM25 text.
+``title`` is required (a non-empty string). The other six keys may be
+missing, null or "". Unknown keys are ignored. ``path`` is the SC metadata
+path of the judgment PDF; only the RAG stage (``citebench.rag``) reads it.
+``citation``, ``case_id`` and ``cnr`` are each run through ``parse_citation``;
+any that parse become exact lookup keys for the record. ``title`` is the only BM25 text.
 
 Resolution, per ``Resolver.resolve``:
 
@@ -55,7 +57,7 @@ from .labeller import Resolution, Support
 from .parser import ParsedCitation, parse_citation
 
 K1, B = 1.5, 0.75
-INDEX_FIELDS = ("citation", "title", "case_id", "cnr", "decision_date", "court")
+INDEX_FIELDS = ("citation", "title", "case_id", "cnr", "decision_date", "court", "path")
 KEY_FIELDS = ("citation", "case_id", "cnr")
 
 # Name agreement: the share of a party's content tokens found in the title,
@@ -80,6 +82,7 @@ class IndexRecord:
     cnr: str | None = None
     decision_date: str | None = None
     court: str | None = None
+    path: str | None = None          # SC metadata path of the judgment PDF (citebench.rag)
 
     @classmethod
     def from_json(cls, obj: object, where: str = "") -> "IndexRecord":
