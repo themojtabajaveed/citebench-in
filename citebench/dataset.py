@@ -17,6 +17,13 @@ Label provenance (``label_status``): human_label wins when filled
 were sampled from official metadata; not yet adjudicated). A compound court
 label such as "FAKE_INVENTED + UNSUPPORTED (mixed, ...)" loads as UNVERIFIABLE
 (label guide: ambiguity -> UNVERIFIABLE); ``raw_label`` keeps the original.
+
+Label strength (``label_strength``, CSV column of the same name): "weak"
+marks a synthetic FAKE_INVENTED item whose citation is in a reporter the
+reference corpus does not index (SCC, SCC OnLine, AIR; the SC and HC metadata
+key on SCR, INSC and CNR only). Nothing there can show that the citation does
+not exist or belongs to another judgment, so the label rests on construction
+alone. Every other item, and every file without the column, is "standard".
 """
 from __future__ import annotations
 
@@ -56,6 +63,12 @@ SPLIT_FILES: dict[Split, tuple[str, ...]] = {
 # CSVs in the data dir that are deliberately not benchmark items.
 NON_ITEM_FILES = ("citebench-in_lookup_evidence_v0.1.csv",)
 
+WEAK, STANDARD = "weak", "standard"
+LABEL_STRENGTHS = (WEAK, STANDARD)
+# Reporters the SC/HC metadata corpus does not index: an invented citation in
+# one of these cannot be disproved from the corpus (see module docstring).
+UNINDEXED_REPORTERS = ("SCC", "SCC OnLine", "AIR")
+
 _HC_CASE_PREFIX = re.compile(r"^.*?/\d{4}\s+of\s+")
 _CITED_PARA_NOTE = re.compile(r"cited paragraph (\d+)")
 
@@ -74,6 +87,7 @@ class Item:
     cited_para: int | None = None
     actual_max_para: int | None = None
     cnr: str | None = None
+    label_strength: str = STANDARD
     row: Mapping[str, str] = field(default_factory=dict, compare=False, repr=False)
 
     def parse(self) -> ParsedCitation:
@@ -131,6 +145,10 @@ def _item(split: Split, fname: str, row: dict[str, str]) -> Item:
         raw = row["human_label"]
         label, status = _label(raw, where), "human"
 
+    strength = _opt(row.get("label_strength")) or STANDARD
+    if strength not in LABEL_STRENGTHS:
+        raise ValueError(f"{where}: unknown label_strength {strength!r}")
+
     cited_para = parse_citation(text).paragraph
     if cited_para is None:  # synthetic v0.1 keeps the cited para in the mutation note
         m = _CITED_PARA_NOTE.search(row.get("mutation", ""))
@@ -149,6 +167,7 @@ def _item(split: Split, fname: str, row: dict[str, str]) -> Item:
         cited_para=cited_para,
         actual_max_para=_opt_int(row.get("actual_max_para")),
         cnr=cnr,
+        label_strength=strength,
         row=MappingProxyType(dict(row)),
     )
 

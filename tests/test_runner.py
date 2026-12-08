@@ -5,7 +5,9 @@ import pytest
 
 from citebench.dataset import DEFAULT_DATA_DIR, Split
 from citebench.labeller import Label
-from citebench.runner import DEFAULT_REPORT, LIMITATION, main, render_report, run
+from citebench.runner import (
+    COURT_FINDING_SEP, DEFAULT_REPORT, LIMITATION, SPOT_CHECK, main, render_report, run,
+)
 
 OUTCOMES = run()
 BY_ID = {o.item.item_id: o for o in OUTCOMES}
@@ -18,8 +20,11 @@ def test_runs_every_item():
 
 
 def test_report_states_the_limitation_and_sections():
-    assert LIMITATION in REPORT
-    for heading in ("## By split", "## By label", "## Evidence sources", "## Disagreements"):
+    assert LIMITATION in REPORT and SPOT_CHECK in REPORT
+    assert "20/25" in SPOT_CHECK
+    assert "Weak labels (`label_strength = weak`): 130 items (130 synthetic)." in REPORT
+    for heading in ("## By split", "## By label", "## Evidence sources",
+                    "## Court-documented items (16)", "## Disagreements"):
         assert heading in REPORT
     for split in Split:
         assert f"### {split.value}" in REPORT
@@ -66,6 +71,27 @@ def test_court_items_need_two_lookups():
     o = BY_ID["CBIN-F-007"]
     assert o.resolution.failed_lookups == 1 and o.decision.label is Label.UNVERIFIABLE
     assert BY_ID["CBIN-F-001"].decision.label is Label.FAKE_WRONG_CASE
+
+
+def test_court_evidence_states_the_court_finding():
+    # Spot-check misses F-001/002/003/013: the court's finding must be in the evidence
+    # shown for every court-documented item, verbatim from the court_finding column.
+    court = [o for o in OUTCOMES if o.item.split is Split.COURT_DOCUMENTED]
+    assert len(court) == 16
+    for o in court:
+        finding = o.item.row["court_finding"].strip()
+        assert finding and o.source.endswith(COURT_FINDING_SEP + finding), o.item.item_id
+        assert f"| {o.item.item_id} | {o.item.label.value} | {o.decision.label.value} | " \
+               f"{o.source.replace('|', chr(92) + '|')} |" in REPORT
+    assert BY_ID["CBIN-F-001"].source == (
+        "lookup evidence: CONFIRMED FAKE pairing; court finding: Wrong citation of an existing "
+        "reported judgment (real case is M. Subramaniam v. S. Janaki, (2020) 16 SCC 728) plus "
+        "non-existent paragraph")
+    assert BY_ID["CBIN-F-003"].source == (
+        "lookup evidence: CONFIRMED not the cited case; court finding: Non-existent citation")
+    # Labels and disagreement counts are unchanged by the added text.
+    assert sum(not o.agrees for o in court) == 14
+    assert sum(not o.agrees for o in OUTCOMES) == 170
 
 
 def test_main_writes_report(tmp_path, capsys):
