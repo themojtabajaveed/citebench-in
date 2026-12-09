@@ -20,4 +20,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install "pytest>=8"
+      - run: node --version   # preinstalled on ubuntu-latest; runs the demo's JS conformance check
       - run: python -m pytest -v
+        env:
+          CITEBENCH_REQUIRE_NODE: "1"

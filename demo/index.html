@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- No network: the page loads its own two scripts and nothing else. -->
+<meta http-equiv="Content-Security-Policy"
+      content="connect-src 'none'; img-src 'none'; media-src 'none'; font-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>citebench-in · entailment verifier demo</title>
+<style>
+  :root {
+    --ink: #1c1b19; --muted: #6b675f; --faint: #9a958b; --line: #e4e0d8;
+    --paper: #faf8f4; --card: #ffffff; --accent: #2f4a6d;
+    --ok: #2e6b4a; --ok-bg: #e6f1ea;
+    --warn: #8a5a12; --warn-bg: #f8eedb;
+    --bad: #8c2f2f; --bad-bg: #f6e4e2;
+    --neu: #4f5763; --neu-bg: #eceef1;
+    --hit: #fff1b8; --trig: #f9d3cf;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --sans: -apple-system, "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--sans); }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 28px 56px; }
+  header h1 { font: 600 30px/1.2 var(--serif); margin: 0 0 6px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); max-width: 70ch; }
+  .badge { display: inline-block; font: 600 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase;
+           color: var(--accent); border: 1px solid currentColor; border-radius: 3px; padding: 4px 6px; margin-bottom: 14px; }
+
+  .examples-head { display: flex; align-items: baseline; gap: 10px; margin: 30px 0 10px; }
+  .examples-head h2, .col h2 { font: 600 12px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+  .examples-head span { color: var(--faint); font-size: 13px; }
+  #examples { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; cursor: pointer;
+          background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px;
+          font: inherit; color: inherit; text-align: left; }
+  .chip:hover { border-color: var(--faint); }
+  .chip.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .chip-tag { font: 600 10px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--warn); }
+  .chip-title { font-size: 13.5px; }
+
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; margin-top: 26px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .col h2 { margin-bottom: 10px; }
+  label { display: block; font-weight: 600; margin: 0 0 6px; }
+  label small { font-weight: 400; color: var(--muted); }
+  textarea { width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: 6px; background: var(--card);
+             padding: 10px 12px; font: 14.5px/1.5 var(--serif); color: var(--ink); }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  #claim { min-height: 92px; margin-bottom: 18px; }
+  #passage { min-height: 220px; }
+  .row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; color: var(--faint); font-size: 12.5px; }
+  button.link { background: none; border: 0; color: var(--accent); cursor: pointer; font: inherit; padding: 0; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 22px 22px 18px; }
+  #empty { color: var(--muted); }
+  .verdict-line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  #verdict { font: 600 26px/1.15 var(--serif); }
+  #grade { font: 600 11px/1 var(--mono); padding: 5px 7px; border-radius: 4px; }
+  #result { border-left: 5px solid var(--neu); }
+  #result[data-verdict="entailed"] { border-left-color: var(--ok); }
+  #result[data-verdict="entailed"] #verdict { color: var(--ok); }
+  #result[data-verdict="entailed"] #grade { background: var(--ok-bg); color: var(--ok); }
+  #result[data-verdict="scope_restricted"], #result[data-verdict="absolute_vs_conditional"],
+  #result[data-verdict="dropped_conjunct"] { border-left-color: var(--warn); }
+  #result[data-verdict="scope_restricted"] #verdict, #result[data-verdict="absolute_vs_conditional"] #verdict,
+  #result[data-verdict="dropped_conjunct"] #verdict { color: var(--warn); }
+  #result[data-verdict="scope_restricted"] #grade, #result[data-verdict="absolute_vs_conditional"] #grade,
+  #result[data-verdict="dropped_conjunct"] #grade { background: var(--warn-bg); color: var(--warn); }
+  #result[data-verdict="neutral"] #verdict { color: var(--neu); }
+  #result[data-verdict="neutral"] #grade { background: var(--neu-bg); color: var(--neu); }
+  #explain { margin: 10px 0 0; font-size: 15px; }
+  #reason { margin: 8px 0 0; font: 12.5px/1.5 var(--mono); color: var(--muted); }
+
+  .sect { margin-top: 20px; }
+  .sect h3 { font: 600 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+  .bar { position: relative; height: 8px; background: #efece6; border-radius: 4px; }
+  #cov-fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 4px; }
+  .tick { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--ink); opacity: .45; }
+  .ticks { position: relative; height: 16px; font-size: 11px; color: var(--faint); }
+  .ticks span { position: absolute; transform: translateX(-50%); top: 3px; }
+  .cov-row { display: flex; align-items: center; gap: 12px; }
+  .cov-row .bar { flex: 1; }
+  #cov-num { font: 600 14px/1 var(--mono); min-width: 44px; text-align: right; }
+  #sentence { font: 15px/1.6 var(--serif); margin: 0; padding: 10px 14px; background: var(--paper); border-radius: 6px; border-left: 3px solid var(--line); }
+  mark.hit { background: var(--hit); color: inherit; padding: 0 1px; border-radius: 2px; }
+  mark.trig { background: var(--trig); color: inherit; padding: 0 1px; border-radius: 2px; font-weight: 600; }
+  .legend { font-size: 12px; color: var(--faint); margin-top: 6px; }
+  .legend mark { font-weight: 400; }
+  #missing { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tok { font: 12.5px/1 var(--mono); background: var(--neu-bg); padding: 4px 6px; border-radius: 4px; }
+  .none { color: var(--faint); font-size: 13px; }
+  #trace { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+  #trace li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  #trace li:last-child { border-bottom: 0; }
+  #trace .step { color: var(--faint); font: 12px/1.7 var(--mono); }
+  #trace .rgrade { font: 12px/1.7 var(--mono); color: var(--faint); }
+  #trace li.fired { font-weight: 600; }
+  #trace li.fired .rgrade { color: var(--ink); }
+  #trace li.skipped { color: var(--faint); }
+
+  footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; max-width: 80ch; }
+  footer p { margin: 0 0 8px; }
+  code { font: 12.5px var(--mono); background: #efece6; padding: 1px 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="badge">citebench-in · offline demo</div>
+    <h1>Does the passage support the citation?</h1>
+    <p>Paste the proposition a citation is offered for and the paragraph it points to. Seven fixed lexical rules,
+       ported from the Python verifier, return a verdict and the rule that decided it. Nothing leaves this page.</p>
+  </header>
+
+  <div class="examples-head">
+    <h2>Examples</h2><span>synthetic: invented text, not from any judgment</span>
+  </div>
+  <div id="examples"></div>
+
+  <div class="grid">
+    <section class="col" aria-label="Input">
+      <h2>Input</h2>
+      <label for="claim">Claim <small>— the proposition the citation is cited for</small></label>
+      <textarea id="claim" spellcheck="false"></textarea>
+      <label for="passage">Passage <small>— the cited paragraph</small></label>
+      <textarea id="passage" spellcheck="false"></textarea>
+      <div class="row"><span>Updates as you type.</span><button type="button" class="link" id="clear">Clear</button></div>
+    </section>
+
+    <section class="col" aria-label="Verdict" aria-live="polite">
+      <h2>Verdict</h2>
+      <div class="card" id="empty">Enter a claim and a passage, or pick an example.</div>
+      <div class="card" id="result" hidden>
+        <div class="verdict-line"><span id="verdict"></span><span id="grade" title="judge_support grade"></span></div>
+        <p id="explain"></p>
+        <p id="reason"></p>
+
+        <div class="sect">
+          <h3>Coverage of the claim's content words</h3>
+          <div class="cov-row">
+            <div class="bar"><div id="cov-fill"></div><div class="tick" style="left:50%"></div><div class="tick" style="left:80%"></div></div>
+            <span id="cov-num"></span>
+          </div>
+          <div class="ticks" style="margin-right:56px"><span style="left:50%">50%</span><span style="left:80%">80%</span></div>
+        </div>
+
+        <div class="sect">
+          <h3>Best-matching sentence</h3>
+          <p id="sentence"></p>
+          <div class="legend"><mark class="hit">claim word</mark> &nbsp; <mark class="trig">trigger</mark></div>
+        </div>
+
+        <div class="sect">
+          <h3>Claim words not in the passage <span style="text-transform:none;letter-spacing:0;font-weight:400">(stemmed)</span></h3>
+          <div id="missing"></div>
+        </div>
+
+        <div class="sect">
+          <h3>Rules, in order</h3>
+          <ol id="trace"></ol>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <p>The rules are a JavaScript port of <code>judge_support</code> in <code>citebench/rag.py</code>, including the
+       three M8 entailment rules. <code>tests/js/entailment_conformance.js</code> checks that the port and the Python
+       agree on every field over the conformance cases in <code>tests/fixtures/entailment_conformance.json</code>.</p>
+    <p>Verdicts map onto the Python grades: <b>entailed</b> = SUPPORTS; <b>scope restricted</b>,
+       <b>absolute vs conditional</b> and <b>dropped conjunct</b> are the PARTIAL grades of those three rules;
+       <b>neutral</b> is every other outcome (coverage under 50% or a one-sided negation, DOES_NOT_SUPPORT;
+       coverage under 80% or a missing number, PARTIAL). The rules read words, not meaning.</p>
+  </footer>
+</main>
+<script src="examples.js"></script>
+<script src="entailment.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

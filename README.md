@@ -154,6 +154,18 @@ These improved DEV from 9/15 → 12/15 exact (10/15 → 14/15 supported-vs-not) 
 
 Tests: `tests/test_rag.py` and `tests/test_run_rag_eval.py`. They cover chunking, ranking, support and the verdict, using the unedited pdftotext output of four real judgments in `tests/fixtures/judgments/`. No network is used.
 
+## Demo
+
+`demo/` is a static page for trying the entailment rules by hand. Paste a citation claim (the proposition) and the passage it cites, or pick one of five bundled examples, and it shows the verdict, the rule that decided it, the coverage, the best-matching sentence and the missing words.
+
+**Open it:** open `demo/index.html` in a browser, straight from the checkout (double-click it, or `xdg-open demo/index.html` / `open demo/index.html`). There is no build step and no server. The page has no dependencies and makes no network calls; its Content-Security-Policy blocks them.
+
+- `demo/entailment.js` is a JavaScript port of `judge_support` (including the three M8 rules). It returns the same grade, coverage, missing words, best-matching sentence and reason string as the Python.
+- Verdicts: **entailed** = SUPPORTS. **scope_restricted**, **absolute_vs_conditional** and **dropped_conjunct** are the PARTIAL grades from the three M8 rules. **neutral** covers every other outcome: under 50% coverage or a negation on one side only (DOES_NOT_SUPPORT), and under 80% coverage or a missing number (PARTIAL).
+- The five examples in `demo/examples.js` are **synthetic**. Their text is invented and comes from no judgment. There is one per verdict.
+
+**Conformance.** `python -m scripts.gen_entailment_conformance` runs the Python judge over 305 cases and writes `tests/fixtures/entailment_conformance.json`. The cases are every T4 item with a recorded paragraph quote (39), the fixture-paragraph pairs and literal strings from `tests/test_rag.py`, the demo examples, a coverage grid that checks percent rounding and both thresholds, and edge cases where Python and JavaScript differ: whitespace classes, `strip`, code-point length and ties in `max`. `node tests/js/entailment_conformance.js` runs the port over the same inputs and must match every field. `tests/test_demo_conformance.py` runs that script under pytest, and also checks that the JSON matches what the Python produces now, so a rule change in `rag.py` fails until the port is updated. When node is not installed the test is skipped. CI sets `CITEBENCH_REQUIRE_NODE=1`, so on the runner a missing node is a failure, not a skip.
+
 ## Data and attribution
 
 The benchmark is built on two public court-data datasets:
