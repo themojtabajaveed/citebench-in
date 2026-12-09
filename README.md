@@ -1,6 +1,8 @@
 # citebench-in
 Independent labelled benchmark of real, fabricated and wrong Indian case citations, plus an open reference verifier.
 
+Live demo: https://themojtabajaveed.github.io/citebench-in/. A static page that runs the same rules in your browser. Nothing leaves the page.
+
 ## Architecture
 
 ```text
