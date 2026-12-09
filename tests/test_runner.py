@@ -18,7 +18,7 @@ REPORT = render_report(OUTCOMES)
 
 
 def test_runs_every_item():
-    assert len(OUTCOMES) == 743
+    assert len(OUTCOMES) == 767
     assert {o.item.split for o in OUTCOMES} == set(Split)
 
 
@@ -43,7 +43,7 @@ def test_every_disagreement_is_listed():
 
 def test_perturbation_batch_disagreements_are_pinned():
     batches = [o for o in OUTCOMES if o.item.source_file.startswith("citebench-in_perturbation")]
-    assert len(batches) == 467
+    assert len(batches) == 491
     bad = {o.item.item_id: o for o in batches if not o.agrees}
     assert set(bad) == {"CBIN-S-272"}  # empty case_id, see test_dataset
     assert bad["CBIN-S-272"].source.endswith("evidence names no case_id")
@@ -83,7 +83,8 @@ def test_manual_paragraph_read_grades_the_proposition():
     # T4 batch 7: the quoted paragraph's support grade decides REAL_OK vs UNSUPPORTED.
     t4 = _by_method("manual paragraph read")
     assert len(t4) == sum(1 for o in OUTCOMES
-                          if o.item.source_file == "citebench-in_perturbation_batch7_v0.1.csv")
+                          if o.item.source_file in ("citebench-in_perturbation_batch7_v0.1.csv",
+                                                    "citebench-in_perturbation_batch13_v0.1.csv"))
     for o in t4:
         [grade] = re.findall(r"Support grade: (\w+)", o.item.row["evidence"])
         r = o.resolution

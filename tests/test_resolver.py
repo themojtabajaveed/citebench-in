@@ -136,7 +136,7 @@ def test_bm25_matches_baseline(query):
 def test_jsonl_and_in_memory_index_agree():
     recs = [r for _, r in iter_index(FIX / "sc_index.jsonl")]
     mem = MetadataIndex.from_records(recs)
-    assert len(SC) == len(mem) == 7  # blank line skipped
+    assert len(SC) == len(mem) == 14  # blank line skipped
     assert [SC.record(i) for i in range(len(SC))] == recs
     assert SC.scores("jain") == mem.scores("jain")
     meenakshi = recs[5]

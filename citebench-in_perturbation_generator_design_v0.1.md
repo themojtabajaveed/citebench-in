@@ -28,3 +28,7 @@ Purpose: turn verified REAL citations into controlled FAKE and WRONG variants fo
 ## Output schema
 
 Same columns as `citebench-in_synthetic_fakes_v0.1.csv`: `item_id, citation_as_cited, label, base_item, perturbation_type, evidence, verification, actual_max_para`.
+
+## Batch 13 (held-out T4 set)
+
+24 T4 items (S-528..S-551) from 5 SC 2024 cases not used by batch 7, mixing 10 REAL_OK controls and 14 UNSUPPORTED items. Built for honest evaluation of entailment rules: rules were developed on the 15 batch-7 items (DEV), and batch 13 was scored only after the rules were frozen. Distortion types include scope narrowing ("only"/"solely"), absolute from conditional ("never"), dropped conjuncts, and number swaps. Labels assigned by manual paragraph read from the official S3 PDF.

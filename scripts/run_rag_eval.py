@@ -270,6 +270,26 @@ def _frac(n: int, d: int) -> str:
     return f"{n}/{d} ({_pct(n, d)})"
 
 
+def _item_num(o: RagOutcome) -> int:
+    """Numeric suffix of an item id like CBIN-S-285."""
+    return int(o.item.item_id.rsplit("-", 1)[-1])
+
+
+def _grade_summary(heading: str, graded: list[RagOutcome]) -> list[str]:
+    """Confusion matrix and accuracy line for a slice of graded items."""
+    exact = sum(o.verdict.support.support is o.gold_grade for o in graded)
+    svn = sum((o.verdict.support.support is Support.SUPPORTS) == (o.gold_grade is Support.SUPPORTS) for o in graded)
+    L = [f"### {heading}", "",
+         f"Exact grade: {_frac(exact, len(graded))}. "
+         f"Supported vs not: {_frac(svn, len(graded))}.", "",
+         "| gold \\ judged | " + " | ".join(s.value for s in Support) + " |",
+         "|---|" + "---:|" * len(Support)]
+    for g in Support:
+        row = [sum(o.gold_grade is g and o.verdict.support.support is s for o in graded) for s in Support]
+        L.append(f"| {g.value} | " + " | ".join(map(str, row)) + " |")
+    return L
+
+
 def render_report(outcomes: list[RagOutcome], indexes: list[tuple[str, MetadataIndex]],
                   fetched: int = 0) -> str:
     n = len(outcomes)
@@ -335,23 +355,27 @@ def render_report(outcomes: list[RagOutcome], indexes: list[tuple[str, MetadataI
     L.append("")
 
     graded = [o for o in prop if o.gold_grade and o.verdict.support]
+
+    # Split into DEV (batch 7: S-284..S-298) and HELD-OUT (batch 13: S-528..S-551).
+    dev = [o for o in graded if 284 <= _item_num(o) <= 298]
+    held = [o for o in graded if 528 <= _item_num(o) <= 551]
+
     L += ["## Groundedness against the T4 support grades", "",
           f"Support judged on the cited paragraph by `judge_support` (content-word coverage "
           f"≥ {SUPPORTS_COVERAGE:.0%} for SUPPORTS, < {PARTIAL_COVERAGE:.0%} or a negation "
           "mismatch for DOES_NOT_SUPPORT, else PARTIAL) against the grade recorded by the "
-          "manual paragraph read.", "",
-          f"Exact grade: {_frac(sum(o.verdict.support.support is o.gold_grade for o in graded), len(graded))}. "
-          f"Supported vs not: {_frac(sum((o.verdict.support.support is Support.SUPPORTS) == (o.gold_grade is Support.SUPPORTS) for o in graded), len(graded))}.", "",
-          "| gold \\ judged | " + " | ".join(s.value for s in Support) + " |",
-          "|---|" + "---:|" * len(Support)]
-    for g in Support:
-        row = [sum(o.gold_grade is g and o.verdict.support.support is s for o in graded) for s in Support]
-        L.append(f"| {g.value} | " + " | ".join(map(str, row)) + " |")
-    L += ["", "| item | gold | judged | coverage | cited ¶ BM25 rank | reason |",
-          "|---|---|---|---:|---:|---|"]
+          "manual paragraph read.", ""]
+    L += _grade_summary("All T4 items", graded)
+    if dev:
+        L += ["", *_grade_summary("DEV (batch 7, S-284 .. S-298)", dev)]
+    if held:
+        L += ["", *_grade_summary("HELD-OUT (batch 13, S-528 .. S-551)", held)]
+    L += ["", "| item | set | gold | judged | coverage | cited ¶ BM25 rank | reason |",
+          "|---|---|---|---|---:|---:|---|"]
     for o in graded:
         s = o.verdict.support
-        L.append(f"| {o.item.item_id} | {o.gold_grade.value} | {s.support.value} | "
+        tag = "DEV" if o in dev else ("HELD" if o in held else "")
+        L.append(f"| {o.item.item_id} | {tag} | {o.gold_grade.value} | {s.support.value} | "
                  f"{s.coverage:.0%} | {o.para_rank or '-'} | {_cell(s.reason)} |")
 
     L += ["", "## Agreement with gold labels", "",
