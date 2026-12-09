@@ -11,7 +11,7 @@ import pytest
 from citebench.dataset import load_all
 from citebench.labeller import Label, Support
 from citebench.rag import (
-    Chunk, _numbering, _sentences, chunk_paragraphs, ground, judge_support,
+    Chunk, _negated, _numbering, _sentences, chunk_paragraphs, ground, judge_support,
     judgment_pdf_url, proposition_of, rank_chunks,
 )
 from citebench.resolver import IndexRecord, MetadataIndex, Resolver, tok
@@ -201,6 +201,110 @@ def test_sentence_split_respects_legal_abbreviations():
     assert "Ors. v. H.N, Rai and Ors.,2 observing" in s[0] and "not applicable" in s[0]
     j = judge_support(prop("CBIN-S-288"), para(PKJ, 12))
     assert j.sentence == s[0] and j.support is Support.DOES_NOT_SUPPORT
+
+
+# --- case-number "No." is not a negation ---------------------------------------------
+# Every string below is cut from the fixture judgments in tests/fixtures/judgments/
+# (checked by test_case_number_and_negation_strings_are_real); none comes from
+# the held-out batch.
+
+FIXTURE_TEXT = " ".join(judgment(p) for p in
+                        ("2024_3_417_420", "2024_12_543_558", "2024_9_37_53", "2024_5_561_566"))
+
+CASE_NUMBER_SENTENCES = [
+    "It was thereafter that Criminal Appeal No. 1348 of 2014 came to be registered.",
+    "Consequently, an FIR being Case Crime No.60 of 2013 was registered under Section 302 IPC.",
+    "The appellant then preferred petition for special leave to appeal before this Court "
+    "being SLP(Criminal) No. 750/2013.",
+    "On the basis of the FIR, Crime No. 237/1992 was registered at P.S.",
+    "Learned counsel for respondent No. 1 submits that the appellant was very much a part "
+    "of the unlawful assembly",
+    "(Miscellaneous Application Diary No 11805 of 2024)",
+]
+
+NEGATION_SENTENCES = [
+    "There is no reason to interfere with the same.",
+    "Thus, we see no merit in the appeal which is accordingly dismissed.",
+    "No fire was shot for causing injury either to PW-1 or to the deceased.",
+    "no overt act is required to be imputed to a particular person when the charge is "
+    "under Section 149",
+    "People did not find any cartridge or empty cartridge",
+]
+
+
+def test_case_number_and_negation_strings_are_real():
+    for s in CASE_NUMBER_SENTENCES + NEGATION_SENTENCES:
+        assert contains(FIXTURE_TEXT, s), s
+
+
+@pytest.mark.parametrize("sentence", CASE_NUMBER_SENTENCES)
+def test_case_number_no_is_not_a_negation(sentence):
+    assert "no" in tok(sentence)          # the tokenizer still sees "no"...
+    assert not _negated(sentence)         # ...but the negation rule does not
+
+
+@pytest.mark.parametrize("sentence", NEGATION_SENTENCES)
+def test_real_negations_still_count(sentence):
+    assert _negated(sentence)
+
+
+@pytest.mark.parametrize("sentence", [
+    s.replace("There is", "In Criminal Appeal No. 1348 of 2014 there is")
+    if s.startswith("There is") else "In Criminal Appeal No. 1348 of 2014, " + s
+    for s in NEGATION_SENTENCES
+])
+def test_negation_next_to_a_case_number_still_counts(sentence):
+    assert _negated(sentence)
+
+
+@pytest.mark.parametrize("text", [
+    "No. The appeal fails.",                 # "No." answering, then a sentence
+    "the answer is no.",                     # "no." at the end
+    "No 2 witnesses supported the prosecution.",   # sentence-initial, undotted
+    "there were no 2 versions of the event",       # lowercase, undotted
+    "No. of witnesses examined",             # "No." not followed by a digit
+])
+def test_ambiguous_no_stays_a_negation(text):
+    # Constructed boundary cases: when it is not clearly a case number the
+    # rule keeps "no" as a negation (a missed negation would be a false SUPPORTS).
+    assert _negated(text)
+
+
+def test_case_number_in_paragraph_does_not_flip_support():
+    # Before the fix the "No." made only the paragraph negated: DOES_NOT_SUPPORT.
+    j = judge_support("an FIR was registered under Section 302 IPC",
+                      CASE_NUMBER_SENTENCES[1])
+    assert j.support is Support.SUPPORTS, j.reason
+    j = judge_support("the criminal appeal came to be registered",
+                      CASE_NUMBER_SENTENCES[0])
+    assert j.support is Support.SUPPORTS, j.reason
+
+
+def test_case_number_in_proposition_does_not_flip_support():
+    j = judge_support("Criminal Appeal No. 1348 of 2014 came to be registered",
+                      "It was thereafter that the criminal appeal 1348 of 2014 came to be registered.")
+    assert j.support is Support.SUPPORTS, j.reason
+
+
+def test_real_negation_beside_a_case_number_still_does_not_support():
+    j = judge_support("the court found merit in the appeal in Criminal Appeal No. 1348 of 2014",
+                      "In Criminal Appeal No. 1348 of 2014 we see no merit in the appeal.")
+    assert j.support is Support.DOES_NOT_SUPPORT
+    assert "only the paragraph is negated" in j.reason
+
+
+def test_case_number_no_is_not_an_absolute():
+    # A proposition with a real "not" and a case-number "No." against a
+    # conditional paragraph: "no" must not count as the absolute "no".
+    j = judge_support(
+        "the court has not allowed such relief in Criminal Appeal No. 1348 of 2014",
+        "In Criminal Appeal No. 1348 of 2014 the court has not allowed such relief, "
+        "if certain conditions are met")
+    assert "absolute" not in j.reason
+    # A real absolute "no" is still caught.
+    j = judge_support("no relief is allowed in such cases",
+                      "No relief is allowed in such cases unless the conditions are met.")
+    assert j.support is Support.PARTIAL and "'no' vs 'unless'" in j.reason
 
 
 def test_proposition_of():
