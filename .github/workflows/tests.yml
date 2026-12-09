@@ -24,3 +24,4 @@ jobs:
       - run: python -m pytest -v
         env:
           CITEBENCH_REQUIRE_NODE: "1"
+      - run: python scripts/reproduce.py   # committed reports regenerate offline; ~1-2 s

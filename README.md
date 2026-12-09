@@ -1,6 +1,42 @@
 # citebench-in
 Independent labelled benchmark of real, fabricated and wrong Indian case citations, plus an open reference verifier.
 
+## Architecture
+
+```text
+ PDF corpus       AWS Open Data: SC metadata (parquet) + judgment PDFs,
+     |            HC metadata (CSV)
+     v
+ extraction       scripts/export_index.py    metadata -> JSONL index
+     |            pdftotext / pypdf          judgment PDF -> text
+     |            citebench/parser.py        citation string -> ParsedCitation
+     v
+ labeling         citebench-in_*.csv         767 gold-labelled items, 3 splits
+     |            citebench/dataset.py       loads splits + label_strength
+     v
+ retrieval        citebench/resolver.py      exact key, then BM25 on titles
+     |            citebench/rag.py           numbered-paragraph chunks, BM25
+     v
+ generation       citebench/rag.py ground()  grounded verdict quoting the cited
+     |                                       paragraph verbatim (extractive,
+     |                                       no LLM)
+     v
+ entailment       rag.judge_support()        coverage, negation, scope,
+ verifier                                    conditional, dropped-conjunct rules
+     |            citebench/labeller.py      RuleLabeller -> one label
+     |            demo/entailment.js         JS port, pinned by conformance test
+     v
+ eval reports     citebench-in_verifier_eval_report.md   citebench.runner
+                  citebench-in_live_eval_report.md       scripts.run_live_eval
+                  citebench-in_rag_eval_report.md        scripts.run_rag_eval
+                  tests/fixtures/entailment_conformance.json
+                  scripts/reproduce.py checks they regenerate
+```
+
+The PDF corpus and the full metadata exports stay outside the repo. Everything
+from labeling down runs offline on committed data, except the RAG report, which
+needs the judgment texts (see "Grounded retrieval (RAG)" below).
+
 ## Dataset
 
 767 items in three splits that never mix (`citebench/dataset.py` loads them):
@@ -74,6 +110,14 @@ python -m pip install "pytest>=8"
 python -m pytest -v
 python -m citebench.runner          # rewrites citebench-in_verifier_eval_report.md
 ```
+
+**Reproduce**
+
+```bash
+python scripts/reproduce.py
+```
+
+Regenerates every committed artifact the repo's own data can drive, into a temp directory, and compares each with the committed file byte for byte: the verifier eval report (`citebench.runner`), the live eval report (`scripts.run_live_eval` on the fixture indexes in `tests/fixtures/`) and the entailment conformance file. Offline, standard library only, about 1–2 seconds; CI runs it after pytest. Exit 0 = all identical, 1 = a file differs (the diff is printed), 2 = a stage failed. The only lines allowed to differ are provenance lines, masked before comparing: the index table's name and file columns (they come from the index file name you pass) and, in the RAG report, the count of PDFs fetched in that run. The reports carry no dates or absolute paths. The RAG report is opt-in, because its index and judgment texts are not in the repo: `python scripts/reproduce.py --rag-sc sc.jsonl --rag-cache .rag_cache` replays it offline from a filled cache.
 
 **Live evaluation**
 
