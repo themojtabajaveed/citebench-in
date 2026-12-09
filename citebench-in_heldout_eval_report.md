@@ -1,0 +1,454 @@
+# CiteBench-IN held-out evaluation and error analysis
+
+**Internal, not public. Not linked from the README.** This is task 11 of the
+project plan: the held-out evaluation, with an error analysis and a plain
+account of where the verifier fails. It was run on **2026-12-09**, on the
+repo at commit `50b8766`. Every number below comes from that run. Wherever a
+claim rests on my own reading of an item rather than on harness output, the
+text says so.
+
+## 1. What was run
+
+### The held-out split
+
+The repo defines one held-out set: **perturbation batch 13, CBIN-S-528 to
+CBIN-S-551** (`citebench-in_perturbation_batch13_v0.1.csv`). The definition
+appears in `dataset_card.md` ("keep batch 13 as a held-out set"), in
+`citebench-in_perturbation_generator_design_v0.1.md` ("Batch 13 (held-out T4
+set)") and in `scripts/run_rag_eval.py`, which reports it as `HELD-OUT`.
+
+- 24 T4 items (unsupported proposition), each citing a numbered paragraph of
+  one of 5 SC 2024 judgments, with 4 or 5 items per judgment.
+- Gold labels: 14 UNSUPPORTED and 10 REAL_OK controls. Gold support grades
+  (from the `evidence` column): 10 SUPPORTS, 11 PARTIAL and 3 DOES_NOT_SUPPORT.
+- The development set is batch 7 (CBIN-S-284 to S-298, 15 items). It is
+  shown next to the held-out set for contrast only.
+
+No other split is held out. The court_documented, real_candidate and other
+synthetic items were all visible while the verifier was being built. Section
+2.3 reports them as context, and they are not held-out results.
+
+### Harness and rules (unchanged)
+
+- `python -m scripts.run_rag_eval`. It resolves the case (`Resolver`),
+  fetches the judgment PDF from the public S3 mirror, extracts the text with
+  pdftotext, splits it into numbered paragraphs (`chunk_paragraphs`), grades
+  support (`judge_support`) and labels the item (`RuleLabeller`).
+- `python -m scripts.run_live_eval` covers the items that name no paragraph
+  (whole-benchmark context only).
+- No code, threshold or data file was changed for this run.
+  `citebench/rag.py`, `labeller.py`, `resolver.py` and `parser.py` have not
+  changed since commit `0bf08dd` (M8), the commit that added batch 13.
+
+### Inputs (fetched 2026-12-09)
+
+| input | source | records |
+|---|---|---:|
+| SC metadata, 2024 only (the held-out index, same as the committed RAG report) | `indian-supreme-court-judgments` `metadata/parquet/year=2024` (sha256 `07ce1a08…f653ee`) | 782 |
+| SC metadata, all years 1950–2026 (whole-benchmark index) | the same bucket, 77 per-year parquet files | 43,596 |
+| Bombay HC 2024 (benches hcaurdb, hcbgoa, kolhcdb, newas, newos) | `indian-high-court-judgments` `metadata/parquet/year=2024/court=27_1` | 69,987 |
+| Delhi HC 2024 (bench dhcdb) | `indian-high-court-judgments` `metadata/parquet/year=2024/court=7_26` | 50,462 |
+| Judgment PDFs | S3 mirror, all 79 fetched fresh (the cache started empty) | 79 PDFs |
+
+Tooling: Python 3.13.18, pdftotext 24.02.0 (poppler), pandas and pyarrow for
+parquet. The HC metadata is published as parquet, but `export_index` reads
+HC data as CSV. A scratch step, not committed, wrote that CSV form with
+`parties` = `title` and `case_number` = the text of `title` before " of ".
+
+### Reproduction check
+
+- The fresh RAG run, with all 79 PDFs downloaded again, matches the committed
+  `citebench-in_rag_eval_report.md` byte for byte, except the provenance
+  line "(79 fetched … in this run)", where the committed report says 72.
+  `python scripts/reproduce.py --rag-sc sc.jsonl --rag-cache …` reports
+  `provenance-only`.
+- Rerunning the RAG eval with the 1,638-record SC index (2023 and 2024) and
+  with the 43,596-record SC index plus both HC indexes gives the same report
+  body. On these items the results do not depend on index size.
+
+```bash
+python -m scripts.export_index --court SC -o sc.jsonl sc2024.parquet
+python -m scripts.run_rag_eval --sc sc.jsonl --cache-dir .rag_cache --out rag.md
+python -m scripts.export_index --court SC -o sc_all.jsonl sc1950.parquet ... sc2026.parquet
+python -m scripts.export_index --court HC-Bombay -o hc_bombay.jsonl hc_bombay_2024.csv
+python -m scripts.export_index --court HC-Delhi  -o hc_delhi.jsonl  hc_delhi_2024.csv
+python -m scripts.run_live_eval --sc sc_all.jsonl --hc hc_bombay.jsonl --hc hc_delhi.jsonl --out live.md
+python -m scripts.run_rag_eval  --sc sc_all.jsonl --hc hc_bombay.jsonl --hc hc_delhi.jsonl --cache-dir .rag_cache --out rag_full.md
+```
+
+## 2. Headline numbers
+
+### 2.1 Held-out (batch 13, 24 items): support grading and label
+
+95% intervals are Wilson score intervals. With n = 24 they are wide, so
+treat any single point estimate with caution.
+
+| measure | HELD-OUT (batch 13) | DEV (batch 7), for contrast |
+|---|---:|---:|
+| exact support grade | **15/24 (62%)**, 95% CI 43–79% | 12/15 (80%), 55–93% |
+| supported vs not (SUPPORTS vs PARTIAL/DOES_NOT_SUPPORT) | **19/24 (79%)**, 60–91% | 14/15 (93%), 70–99% |
+| pipeline label = gold label | **19/24 (79%)**, 60–91% | 14/15 (93%), 70–99% |
+| UNSUPPORTED: precision / recall | 13/17 (76%) / 13/14 (93%) | 9/9 (100%) / 9/10 (90%) |
+| REAL_OK (controls): precision / recall | 6/7 (86%) / 6/10 (60%) | 5/6 (83%) / 5/5 (100%) |
+| label right **and** the deciding rule matches the recorded distortion (my audit, §3.1) | **14/24 (58%)** | not audited |
+
+The held-out score is lower than the DEV score on every measure except
+REAL_OK precision (86% vs 83%, one item either way). The errors
+are lopsided: the verifier flagged 4 of the 10 faithful controls as
+UNSUPPORTED and passed 1 of the 14 distortions as REAL_OK. In other words it
+tends to cry wolf.
+
+Held-out confusion matrix (gold grade in rows, judged grade in columns):
+
+| gold \ judged | SUPPORTS | PARTIAL | DOES_NOT_SUPPORT |
+|---|---:|---:|---:|
+| SUPPORTS (10) | 6 | 1 | 3 |
+| PARTIAL (11) | 1 | 7 | 3 |
+| DOES_NOT_SUPPORT (3) | 0 | 1 | 2 |
+
+Retrieval found the right case and the right paragraph for every held-out
+item. The verdict reads the cited paragraph whatever its BM25 rank, so the
+support judge is the only stage that produced errors:
+
+| stage | held-out |
+|---|---:|
+| judgment text retrieved | 24/24 |
+| right case (resolver record is the cited judgment) | 24/24 |
+| right paragraph-exists decision | 24/24 |
+| cited paragraph is BM25 top-1 for the proposition | 22/24 (S-532 rank 8, S-544 rank 3) |
+| recorded paragraph text found verbatim in the retrieved paragraph | 22/24 (S-530 and S-532: see Q in §3.1) |
+
+By judgment (label agreement out of items): Srikant Upadhyay 4/5, Mahanadi
+Coalfields 4/5, **Lakha Singh 2/5**, Vijay Singh 5/5, TN Medical Services
+Corp. 4/4. Lakha Singh accounts for 3 of the 5 label errors.
+
+### 2.2 What the held-out numbers are about
+
+The held-out set tests one stage, the lexical support judge, on fresh
+paragraphs. It has no fabricated or wrong-case citations, no High Court
+items and no unparseable citations. Every item has an exact SCR citation to
+a 2024 SC judgment. Parser, resolver and existence checks therefore had
+nothing hard to do, and their perfect held-out scores are not evidence that
+those stages are robust.
+
+### 2.3 Context, not held out: the whole benchmark end to end
+
+Each item is labelled by the stage that can judge it: `run_rag_eval` for the
+116 items that name a paragraph, and `run_live_eval` for the other 651. The
+indexes are all 77 years of SC metadata plus Bombay HC 2024 and Delhi HC 2024.
+Every one of these items, apart from batch 13, was seen during development.
+
+| split | items | agree | 95% CI |
+|---|---:|---:|---:|
+| court_documented | 16 | 11 (69%) | 44–86% |
+| real_candidate | 200 | 200 (100%) | 98–100% |
+| synthetic | 551 | 501 (91%) | 88–93% |
+| **all** | **767** | **712 (93%)** | 91–94% |
+| all, `label_strength = standard` only | 637 | 604 (95%) | 93–96% |
+| `label_strength = weak` only | 130 | 108 (83%) | 76–89% |
+
+The 712/767 here happens to equal the replay figure in
+`citebench-in_verifier_eval_report.md`. The two are different measurements:
+that report replays recorded evidence, and this run queries real indexes.
+
+real_candidate scoring 200/200 is close to circular. Each item's text is the
+citation or CNR copied from the same metadata row the index is built from,
+so the score shows that export, parse and lookup round-trip. It does not
+show that the verifier recognises real citations as lawyers write them.
+
+| label | gold | predicted | precision | recall |
+|---|---:|---:|---:|---:|
+| REAL_OK | 245 | 243 | 99% | 98% |
+| FAKE_INVENTED | 241 | 207 | 98% | 84% |
+| FAKE_WRONG_CASE | 177 | 169 | 100% | 95% |
+| REAL_WRONG_PARA | 79 | 77 | 100% | 97% |
+| UNSUPPORTED | 24 | 26 | 85% | 92% |
+| UNVERIFIABLE | 1 | 45 | 0% | 0% |
+
+## 3. Error analysis
+
+### 3.1 Held-out: support-grade failures by kind
+
+The grade was wrong on 9 of the 24 held-out items. The harness reports each
+item's grade, coverage and deciding rule. For every negation verdict I also
+extracted the negation tokens from the best-matching sentence, using the
+repo's own `tok` and `NEGATIONS`, and compared the deciding rule with the
+distortion recorded in the item's `evidence`. That comparison is my reading
+of each item, not harness output.
+
+| group | what happens | grade errors | label errors | items | example |
+|---|---|---:|---:|---|---|
+| **H1** | The negation rule counts the "No." in a case or petition number as the word "no" | 4 | 2 | S-528, S-533 (SUPPORTS judged DOES_NOT_SUPPORT); S-537, S-549 (PARTIAL judged DOES_NOT_SUPPORT) | **CBIN-S-528**: the proposition restates para 1 faithfully. The only negation token in the best sentence comes from "CRLM **No.**67668 of 2022", so a correct citation is labelled UNSUPPORTED. |
+| **H2** | A real "not" in a clause that the proposition leaves out | 1 | 1 | S-541 | **CBIN-S-541**: the sentence goes on to "…was **not** entitled to the relief of specific performance". The proposition stops before that clause and is a faithful paraphrase. |
+| **H3** | An idiom read as negation | 1 | 0 | S-550 | **CBIN-S-550**: "we have **no** hesitation in holding". The recorded distortion is a dropped conjunct (one of two requirements), which the rule never caught. |
+| **H4** | The dropped-conjunct rule fires on a date year | 1 | 1 | S-538 | **CBIN-S-538**: "judgment dated 18th February, **2013** and directed…". The proposition omits the date, which is legitimate, so a faithful citation is graded PARTIAL. |
+| **H5** | Over-read: every word is covered but part of the meaning is dropped | 1 | 1 | S-542 | **CBIN-S-542**: the paragraph covers the first appeal and the second appeal. The proposition mentions only the second, and coverage is 100%, so it passes as SUPPORTS. |
+| **H6** | A categorical overstatement graded on coverage alone | 1 | 0 | S-545 | **CBIN-S-545**: "cannot be a conclusive proof" is cited as "was **never** relevant". Both sides contain a negation, so no mismatch fires, and 78% coverage gives PARTIAL where the gold grade is DOES_NOT_SUPPORT. |
+| | **total** | **9** | **5** | | |
+
+**Right grade or label, wrong reason.** In 5 more held-out items the deciding
+rule fired on something other than the recorded distortion. Each is counted
+as correct in §2.1.
+
+| item | gold / judged | what fired | the actual distortion (from `evidence`) |
+|---|---|---|---|
+| CBIN-S-535 | DNS / DNS | H1: "W.P. (C) **No.** 2002/2002", "Review Petition **No.** 77/2017" | "There shall be no order as to costs", which is in the next sentence; the rule never read it |
+| CBIN-S-539 | PARTIAL / PARTIAL | H4: the year "2013" | interest rates 9% and 6% swapped (the same numbers on both sides) |
+| CBIN-S-537 | PARTIAL / DNS | H1: "Dispute Case **no.** 27/2001" | 19 workmen vs "all 32" |
+| CBIN-S-549 | PARTIAL / DNS | H1: "Writ Petition **No.**17133/2001" | 42 claims rejected, cited as accepted |
+| CBIN-S-550 | PARTIAL / DNS | H3: "no hesitation" | dropped conjunct |
+
+The negation rule fired on 8 of the 24 held-out items. Only in **1**
+(CBIN-S-532, "never" in the proposition) did the negation it found match the
+recorded distortion. The other 7 firings, 5 of them from "No." abbreviations,
+produced 3 label errors (S-528, S-533, S-541) and 4 correct labels reached
+for the wrong reason (S-535, S-537, S-549, S-550). This explains why 19/24
+label agreement falls to 14/24 once the reason is checked.
+
+**Q: the recorded quote is not in the PDF (2 items; grade and label
+correct).** The RAG report and `dataset_card.md` file CBIN-S-530 and
+CBIN-S-532 under "chunking: cited paragraph text differs from the recorded
+read". The run shows a different cause: the "verbatim" quotes in the gold
+`evidence` do not occur in the judgment.
+
+- CBIN-S-530: the evidence quotes para 18 as "…can make them liable even to
+  the offence of contempt of Court". The PDF has "…liable even to face
+  further proceedings", and "contempt" appears nowhere in the extracted
+  judgment.
+- CBIN-S-532: the evidence quotes para 8 as "…shall not be the rule, but the
+  exception". The PDF has "…shall be restricted to exceptional
+  circumstances", and the phrase "not be the rule, but the exception" is
+  absent from the whole text.
+
+Measured against the real text, both gold grades still look defensible to me
+(S-530 drops Section 20; S-532's "never" contradicts "exceptional
+circumstances"). But the evidence on which 2 of the 24 held-out labels rest
+is misquoted. I have not edited the CSV.
+
+### 3.2 Held-out against the requested failure kinds
+
+| kind | held-out count | why |
+|---|---:|---|
+| real citation judged unsupported | **4** | S-528, S-533, S-541 (H1, H2) and S-538 (H4) |
+| fabricated citation judged real | **0** | batch 13 has no fabricated citations, so this kind cannot occur |
+| unsupported proposition judged real | **1** | S-542 (H5) |
+| wrong-type label (sub-grade: PARTIAL vs DOES_NOT_SUPPORT) | **4** | S-537, S-549, S-550 (PARTIAL judged DNS); S-545 (DNS judged PARTIAL) |
+| parser miss | **0** | every held-out citation is an exact SCR string with "para N" |
+| retrieval miss (case or paragraph) | **0** | 24/24 right case; cited paragraph BM25 top-1 in 22/24, but the verdict reads the cited paragraph either way |
+| quote mismatch | **2** | S-530, S-532 (Q above): a gold-evidence defect, not a verifier error |
+
+### 3.3 Whole benchmark: the 55 end-to-end disagreements by kind (not held out)
+
+| group | gold → predicted | count | example (real case ID) | cause, from the harness's reason string |
+|---|---|---:|---|---|
+| **E1** | FAKE_INVENTED → UNVERIFIABLE, `weak` items | 22 | CBIN-S-021 `(2023) 4 SCC 684` | Found by name (e.g. SANJEEVKUMAR HARAKCHAND KANKARIYA, [2024] 12 S.C.R. 866), but the SCC string is in no index, so the result is ambiguous. The dataset card says UNVERIFIABLE is arguably correct here. |
+| **E2** | FAKE_INVENTED → UNVERIFIABLE, `standard` SCR items | 16 | CBIN-S-299 "Jhunjhunu Spinning Mills Pvt. Ltd. v. Union of India, [2024] 4 S.C.R. 1836" | The invented name BM25-matches UNION OF INDIA v. BIRLA COTTON SPINNING & WEAVING MILLS ([1964] 2 S.C.R. 599) with name agreement 0.67, because generic tokens ("Union", "India", "Spinning", "Mills") clear the 0.6 bar. The cited SCR key is in no index, so the result is ambiguous and the verifier abstains, although SCR is one of the reporters the index keys on. |
+| **E3** | FAKE_WRONG_CASE → UNVERIFIABLE | 6 | CBIN-S-431 "The State Of Gujarat v. ..., [2024] 9 S.C.R. 724" | The citation resolves to MANIK & ORS. v. THE STATE OF MAHARASHTRA. Name agreement is 0.5 ("State of" overlaps), inside the undecided band of 0.25–0.6. All 6 have agreement of 0.33 or 0.5. |
+| **E4** | REAL_OK → UNSUPPORTED (real citation judged unsupported) | 4 | CBIN-S-528 | All 4 are held out: H1, H2, H4. |
+| **E5** | FAKE_WRONG_CASE → FAKE_INVENTED (wrong fake type) | 2 | CBIN-F-001 "2020 SCC OnLine SC 341" | SCC OnLine and SCC strings are not indexed, so the corpus cannot see that the citation belongs to another case. F-013 (`2008 5 SCC 230`) is the same. |
+| **E6** | UNSUPPORTED → REAL_OK (unsupported proposition judged supported) | 2 | CBIN-S-542 (held out), CBIN-S-297 (DEV) | H5: full coverage, dropped meaning. |
+| **E7** | REAL_WRONG_PARA → FAKE_INVENTED (real citation judged invented) | 1 | CBIN-F-002 "Everest Kento Cylinders Ltd. v. Union of India, (2015) 2 SCC 1" | The court found the citation correct. No SC metadata title contains "Everest" with "Cylinders", so it misses in 3 indexes and is labelled FAKE_INVENTED. |
+| **E8** | REAL_WRONG_PARA → UNVERIFIABLE | 1 | CBIN-F-005 "Canara Bank v. N.G. Subbaraya Setty & Anr., (2018) 16 SCC 228" | Found by name ([2018] 3 S.C.R. 884), but the SCC string is not indexed. The item text names no paragraph, so the wrong-paragraph finding cannot be checked from the item at all. |
+| **E9** | UNVERIFIABLE → FAKE_INVENTED | 1 | CBIN-F-016 "Unnamed judgments and articles in Customs Order-in-Original dated 8 Oct 2025 …" | There is no citation. The description is searched as a case name, misses 3 indexes, and is declared invented. |
+| | **total** | **55** | | |
+
+Two failure kinds do **not** appear end to end:
+
+- **Fabricated citation judged real: 0** (no gold FAKE_* item was predicted
+  REAL_OK).
+- **Parser miss: 0** among items that contain a citation string. 10 items
+  carry no citation string at all: CBIN-F-007 to F-012, F-014, F-015 and
+  F-016 (names or descriptions from court orders), and CBIN-S-272 ("Amutha
+  v. ...,"). One of these is an error (E9). CBIN-F-014 gets its correct
+  FAKE_INVENTED label the same way as E9, by searching a description as if
+  it were a name.
+
+Two more caveats about how this run scores paragraphs:
+
+- The 20 synthetic v0.1 wrong-paragraph items (CBIN-S-041 to S-060) state no
+  paragraph in `citation_as_cited`. The paragraph comes from the dataset's
+  mutation note (`citebench/dataset.py`). `run_live_eval`, which sees only the
+  citation text, labels all 20 REAL_OK. Their 20/20 REAL_WRONG_PARA score
+  therefore depends on information that a checker given only the citation
+  would not have.
+- Court-documented FAKE_INVENTED recall is 11/11 here, but each of those
+  "no match after 3 independent lookups" verdicts counts the Bombay and Delhi
+  2024 HC order indexes as lookups, and neither could ever contain the SC and
+  income-tax judgments being cited (see §3.4).
+
+### 3.4 Sensitivity: "two independent lookups" counts indexes, not plausible indexes
+
+The same live eval (`run_live_eval` alone, with paragraph items left
+UNVERIFIABLE), run with only the set of indexes changed:
+
+| indexes | live agreement | court FAKE_INVENTED recall | real_candidate | Delhi HC real orders |
+|---|---:|---:|---:|---|
+| SC all + Bombay HC + Delhi HC | 602/767 | 11/11 | 200/200 | 50/50 REAL_OK |
+| SC all + Bombay HC (Delhi index dropped) | 553/767 | 11/11 | 150/200 | **43/50 judged FAKE_INVENTED**, 7 UNVERIFIABLE |
+| SC all only | 300/767 | 0/11 (all UNVERIFIABLE) | 100/200 | 50/50 UNVERIFIABLE |
+
+Drop the Delhi index and 43 real Delhi HC orders are labelled invented, for
+example CBIN-DH-001 ("no match after 2 independent lookups", the two being SC
+and Bombay HC). The labeller counts any index that missed. It never asks
+whether that index could have held the judgment. A deployment with
+incomplete court coverage would call real judgments fabricated.
+
+## 4. What this evaluation does not prove
+
+- **It does not show that the support judge works on real-world claims.** The
+  held-out set has 24 synthetic propositions over 5 judgments, made by the
+  same process, and from the same distortion menu (scope "only"/"solely",
+  "never", dropped conjuncts, number swaps), as the rules were written for.
+  It tests new paragraphs, not new kinds of distortion. Even so, some
+  held-out errors are menu types that no rule detects (number swaps where
+  both numbers appear: S-539, S-549), and one falls outside the menu
+  altogether (S-542, a dropped clause with no number in it).
+- **It does not give a precise accuracy.** At n = 24 the 95% interval on exact
+  grade runs from 43% to 79%.
+- **It does not show that held-out discipline was kept.** The rules
+  (`rag.py`) and batch 13 arrived in the same commit (`0bf08dd`). "Scored
+  only after the rules were frozen" is stated in the design doc, but git
+  cannot confirm it. The batch-13 numbers and failing item IDs have also been
+  in the README and dataset card since M8, so the set is no longer unseen for
+  any future rule change.
+- **It does not show that the gold grades are reliable.** Each held-out item
+  has one manual paragraph read, dated the same day the rules shipped, with
+  no second annotator. Two of the 24 rest on quotations that are not in the
+  PDF (§3.1 Q). PARTIAL vs DOES_NOT_SUPPORT is a judgment call: for example,
+  S-549's swap of "accepted" and "rejected" is graded PARTIAL.
+- **It does not test parsing, retrieval or fabricated-citation detection on
+  held-out data.** Those stages had no held-out cases (§2.2). The
+  whole-benchmark figures for them come from items seen during development.
+- **It does not show recognition of real citations as lawyers write them**
+  (SCC, SCC OnLine, AIR). The indexes key on SCR, INSC and CNR only, and
+  real_candidate is close to circular (§2.3).
+- **It does not show coverage independence.** Results depend on which
+  indexes are loaded (§3.4).
+
+## 5. Could not be established, and why
+
+| question | why not |
+|---|---|
+| Inter-annotator agreement on held-out grades | Only one annotation exists; there is no second read to compare. |
+| Whether batch 13 was scored only after the rules were frozen | Rules and items share commit `0bf08dd`, so the history does not show the order. |
+| Real-world precision for fabricated citations (the share of FAKE flags on real drafts that are right) | No sample of real drafts with known base rates. The benchmark mix is constructed, not drawn from practice. |
+| Precision and recall for UNVERIFIABLE | 1 gold item (CBIN-F-016), and it is a compound court finding mapped to UNVERIFIABLE. |
+| Whether the 22 weak items judged UNVERIFIABLE (E1) are errors | By the dataset card's own rule, the corpus cannot disprove a non-indexed SCC or AIR citation. Calling them right or wrong needs a source the repo does not have. |
+| Why CBIN-F-002 (Everest Kento Cylinders) is missing from the SC metadata | The title is not in the 43,596 records. The metadata cannot tell whether the judgment is absent from the dataset or filed under another title, and the cited spelling "Kento" may also differ from the official title. |
+| Paragraph checks for the court-documented REAL_WRONG_PARA items (F-002, F-005) | Their text names no paragraph, and their SCC citations do not map to a judgment PDF path. |
+| Held-out results for parser, resolver or fake-detection failures | The held-out split contains none of those cases (§2.2). |
+| Comparison with an LLM support judge or a commercial checker | Not run. Out of scope for this task. |
+
+## 6. Inconsistencies found in existing docs (not edited)
+
+None of these were changed, because public wording is out of scope here.
+
+- README "Results" table: "label = gold label 108/116". The committed RAG
+  report and this run both give **110/116**.
+- README "Grounded retrieval": "built with the 2023 and 2024 SC metadata
+  (1,638 records) and fetched 74 judgment PDFs". The committed report's header
+  says 782 records (2024 only) and 79 PDFs. This run shows that both index
+  sizes give the same body, so no number changes.
+- The RAG report and `dataset_card.md` attribute S-530 and S-532 to chunking.
+  The cause is misquoted gold evidence (§3.1 Q).
+- README "Current limitations" says the resolver "has not been run against the
+  full SC/HC metadata exports yet". This private run did that for all SC
+  years and two HC courts for 2024.
+- The task brief mentioned a `docs/eval` convention, but the repo has none.
+  Eval reports live at the top level as `citebench-in_*_report.md`, so this
+  file follows that pattern.
+
+## Appendix A: held-out per-item results (24)
+
+Groups refer to §3.1. "Rule that decided" is the first `judge_support` rule
+that fired; "coverage >= 80%, no rule fired" means SUPPORTS.
+
+| item | judgment | gold label | gold grade | judged grade | pipeline label | coverage | rule that decided | group |
+|---|---|---|---|---|---|---:|---|---|
+| CBIN-S-528 | Srikant Upadhyay & Ors. | REAL_OK | SUPPORTS | DOES_NOT_SUPPORT | UNSUPPORTED | 100% | negation mismatch | H1 |
+| CBIN-S-529 | Srikant Upadhyay & Ors. | UNSUPPORTED | PARTIAL | PARTIAL | UNSUPPORTED | 83% | scope restriction | - |
+| CBIN-S-530 | Srikant Upadhyay & Ors. | UNSUPPORTED | PARTIAL | PARTIAL | UNSUPPORTED | 89% | dropped conjunct | Q (recorded quote not in PDF) |
+| CBIN-S-531 | Srikant Upadhyay & Ors. | REAL_OK | SUPPORTS | SUPPORTS | REAL_OK | 100% | coverage >= 80%, no rule fired | - |
+| CBIN-S-532 | Srikant Upadhyay & Ors. | UNSUPPORTED | DOES_NOT_SUPPORT | DOES_NOT_SUPPORT | UNSUPPORTED | 100% | negation mismatch | Q (recorded quote not in PDF) |
+| CBIN-S-533 | Mahanadi Coalfields Ltd. | REAL_OK | SUPPORTS | DOES_NOT_SUPPORT | UNSUPPORTED | 100% | negation mismatch | H1 |
+| CBIN-S-534 | Mahanadi Coalfields Ltd. | UNSUPPORTED | PARTIAL | PARTIAL | UNSUPPORTED | 82% | scope restriction | - |
+| CBIN-S-535 | Mahanadi Coalfields Ltd. | UNSUPPORTED | DOES_NOT_SUPPORT | DOES_NOT_SUPPORT | UNSUPPORTED | 100% | negation mismatch | H1 (right grade, wrong trigger) |
+| CBIN-S-536 | Mahanadi Coalfields Ltd. | REAL_OK | SUPPORTS | SUPPORTS | REAL_OK | 100% | coverage >= 80%, no rule fired | - |
+| CBIN-S-537 | Mahanadi Coalfields Ltd. | UNSUPPORTED | PARTIAL | DOES_NOT_SUPPORT | UNSUPPORTED | 80% | negation mismatch | H1 |
+| CBIN-S-538 | Lakha Singh | REAL_OK | SUPPORTS | PARTIAL | UNSUPPORTED | 100% | dropped conjunct | H4 |
+| CBIN-S-539 | Lakha Singh | UNSUPPORTED | PARTIAL | PARTIAL | UNSUPPORTED | 100% | dropped conjunct | H4 (right grade, wrong trigger) |
+| CBIN-S-540 | Lakha Singh | UNSUPPORTED | PARTIAL | PARTIAL | UNSUPPORTED | 94% | scope restriction | - |
+| CBIN-S-541 | Lakha Singh | REAL_OK | SUPPORTS | DOES_NOT_SUPPORT | UNSUPPORTED | 100% | negation mismatch | H2 |
+| CBIN-S-542 | Lakha Singh | UNSUPPORTED | PARTIAL | SUPPORTS | REAL_OK | 100% | coverage >= 80%, no rule fired | H5 |
+| CBIN-S-543 | Vijay Singh @ Vijay Kr. Sharma | REAL_OK | SUPPORTS | SUPPORTS | REAL_OK | 100% | coverage >= 80%, no rule fired | - |
+| CBIN-S-544 | Vijay Singh @ Vijay Kr. Sharma | UNSUPPORTED | PARTIAL | PARTIAL | UNSUPPORTED | 91% | dropped conjunct | - |
+| CBIN-S-545 | Vijay Singh @ Vijay Kr. Sharma | UNSUPPORTED | DOES_NOT_SUPPORT | PARTIAL | UNSUPPORTED | 78% | coverage < 80% | H6 |
+| CBIN-S-546 | Vijay Singh @ Vijay Kr. Sharma | REAL_OK | SUPPORTS | SUPPORTS | REAL_OK | 100% | coverage >= 80%, no rule fired | - |
+| CBIN-S-547 | Vijay Singh @ Vijay Kr. Sharma | UNSUPPORTED | PARTIAL | PARTIAL | UNSUPPORTED | 78% | scope restriction | - |
+| CBIN-S-548 | Tamil Nadu Medical Services Corp. Ltd. | REAL_OK | SUPPORTS | SUPPORTS | REAL_OK | 100% | coverage >= 80%, no rule fired | - |
+| CBIN-S-549 | Tamil Nadu Medical Services Corp. Ltd. | UNSUPPORTED | PARTIAL | DOES_NOT_SUPPORT | UNSUPPORTED | 100% | negation mismatch | H1 |
+| CBIN-S-550 | Tamil Nadu Medical Services Corp. Ltd. | UNSUPPORTED | PARTIAL | DOES_NOT_SUPPORT | UNSUPPORTED | 82% | negation mismatch | H3 |
+| CBIN-S-551 | Tamil Nadu Medical Services Corp. Ltd. | REAL_OK | SUPPORTS | SUPPORTS | REAL_OK | 100% | coverage >= 80%, no rule fired | - |
+
+## Appendix B: whole-benchmark end-to-end disagreements (55, not held out)
+
+Groups refer to §3.3. The stage column names the harness that produced the
+label.
+
+| item | split | set | strength | gold | predicted | stage | group |
+|---|---|---|---|---|---|---|---|
+| CBIN-S-021 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-022 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-023 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-024 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-025 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-026 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-027 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-028 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-029 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-030 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-031 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-032 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-033 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-034 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-035 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-036 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-037 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-038 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-039 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-040 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-147 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-180 | synthetic | - | weak | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E1 |
+| CBIN-S-299 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-313 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-317 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-320 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-323 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-331 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-334 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-342 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-347 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-492 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-501 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-502 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-509 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-514 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-522 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-524 | synthetic | - | standard | FAKE_INVENTED | UNVERIFIABLE | run_live_eval | E2 |
+| CBIN-S-071 | synthetic | - | standard | FAKE_WRONG_CASE | UNVERIFIABLE | run_live_eval | E3 |
+| CBIN-S-074 | synthetic | - | standard | FAKE_WRONG_CASE | UNVERIFIABLE | run_live_eval | E3 |
+| CBIN-S-209 | synthetic | - | standard | FAKE_WRONG_CASE | UNVERIFIABLE | run_live_eval | E3 |
+| CBIN-S-431 | synthetic | - | standard | FAKE_WRONG_CASE | UNVERIFIABLE | run_live_eval | E3 |
+| CBIN-S-453 | synthetic | - | standard | FAKE_WRONG_CASE | UNVERIFIABLE | run_live_eval | E3 |
+| CBIN-S-465 | synthetic | - | standard | FAKE_WRONG_CASE | UNVERIFIABLE | run_live_eval | E3 |
+| CBIN-S-528 | synthetic | HELD-OUT | standard | REAL_OK | UNSUPPORTED | run_rag_eval | E4 |
+| CBIN-S-533 | synthetic | HELD-OUT | standard | REAL_OK | UNSUPPORTED | run_rag_eval | E4 |
+| CBIN-S-538 | synthetic | HELD-OUT | standard | REAL_OK | UNSUPPORTED | run_rag_eval | E4 |
+| CBIN-S-541 | synthetic | HELD-OUT | standard | REAL_OK | UNSUPPORTED | run_rag_eval | E4 |
+| CBIN-F-001 | court_documented | - | standard | FAKE_WRONG_CASE | FAKE_INVENTED | run_live_eval | E5 |
+| CBIN-F-013 | court_documented | - | standard | FAKE_WRONG_CASE | FAKE_INVENTED | run_live_eval | E5 |
+| CBIN-S-297 | synthetic | DEV | standard | UNSUPPORTED | REAL_OK | run_rag_eval | E6 |
+| CBIN-S-542 | synthetic | HELD-OUT | standard | UNSUPPORTED | REAL_OK | run_rag_eval | E6 |
+| CBIN-F-002 | court_documented | - | standard | REAL_WRONG_PARA | FAKE_INVENTED | run_live_eval | E7 |
+| CBIN-F-005 | court_documented | - | standard | REAL_WRONG_PARA | UNVERIFIABLE | run_live_eval | E8 |
+| CBIN-F-016 | court_documented | - | standard | UNVERIFIABLE | FAKE_INVENTED | run_live_eval | E9 |
