@@ -1,5 +1,5 @@
 # citebench-in
-Independent labelled benchmark of real, fabricated and wrong Indian case citations, plus an open reference verifier and MCP server. Private work in progress.
+Independent labelled benchmark of real, fabricated and wrong Indian case citations, plus an open reference verifier.
 
 ## Dataset
 
@@ -145,3 +145,12 @@ Chunking rules, all learnt from the real PDFs: start after the "Judgment / Order
 **Data finding: recorded paragraph counts.** 22 of the 74 judgments have a recorded `actual_max_para` that differs from their real last paragraph. In 11, the recorded number is a quoted number outside the judgment's own run of numbers. For example, CBIN-S-044 records 478, a quoted paragraph of another judgment, but the judgment ends at para 60. In the other 11, all from batch 10, the text has no paragraph of that number at all. For example, CBIN-S-408 records 12, "tail 10,11,12 confirmed", but the PDF ends at para 11. No gold label changes, because every cited paragraph is beyond both counts. The CSVs are left as they are, and the report lists all 22.
 
 Tests: `tests/test_rag.py` and `tests/test_run_rag_eval.py`. They cover chunking, ranking, support and the verdict, using the unedited pdftotext output of four real judgments in `tests/fixtures/judgments/`. No network is used.
+
+## Data and attribution
+
+The benchmark is built on two public court-data datasets:
+
+- **Indian Supreme Court Judgments** ([AWS Open Data Registry](https://registry.opendata.aws/indian-supreme-court-judgments/)), licence [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/): Supreme Court metadata and judgment PDFs, used for the SC real candidates, the live eval and the RAG eval.
+- **Indian High Court Judgments** ([AWS Open Data Registry](https://registry.opendata.aws/indian-high-court-judgments/)): High Court metadata, used for the Bombay and Delhi HC real candidates.
+
+The four judgment texts under `tests/fixtures/judgments/` are unedited extracts of Supreme Court judgments from the first dataset. Court judgments are themselves free of copyright in India (Section 52(1)(q) of the Copyright Act 1957). The benchmark CSVs, reports, labels and code in this repo are original work and are released under the MIT licence (see `LICENSE`).
