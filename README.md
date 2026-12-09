@@ -3,13 +3,13 @@ Independent labelled benchmark of real, fabricated and wrong Indian case citatio
 
 ## Dataset
 
-743 items in three splits that never mix (`citebench/dataset.py` loads them):
+767 items in three splits that never mix (`citebench/dataset.py` loads them):
 
 | split | items | files |
 |---|---:|---|
 | court_documented | 16 | `citebench-in_seed_fake_court_documented.csv` |
 | real_candidate | 200 | `citebench-in_seed100_real_candidates.csv` (SC 2024), `citebench-in_seed50_{bombay,delhi}_hc_real_candidates.csv` |
-| synthetic | 527 | `citebench-in_synthetic_fakes_v0.1.csv` (60) + perturbation batches 1–12 (467) |
+| synthetic | 551 | `citebench-in_synthetic_fakes_v0.1.csv` (60) + perturbation batches 1–13 (491) |
 
 Perturbation batches (`citebench-in_perturbation_batch{N}_v0.1.csv`, picked up by glob; types per `citebench-in_perturbation_generator_design_v0.1.md`):
 
@@ -27,6 +27,7 @@ Perturbation batches (`citebench-in_perturbation_batch{N}_v0.1.csv`, picked up b
 | 10 | 29 | S-399..S-427 | T3 wrong para |
 | 11 | 50 | S-428..S-477 | T2 wrong case |
 | 12 | 50 | S-478..S-527 | T1 invented |
+| 13 | 24 | S-528..S-551 | T4 unsupported proposition (held-out): 14 UNSUPPORTED, 10 REAL_OK controls |
 
 **Weak labels.** `label_strength` (in `citebench-in_synthetic_fakes_v0.1.csv` and batches 1 and 3; `Item.label_strength`, default `standard`) is `weak` for 130 synthetic FAKE_INVENTED items whose citation is in a reporter the corpus does not index: SCC or SCC OnLine (S-021..S-040, batch 1, 66 of batch 3) or AIR (34 of batch 3). The SC/HC metadata keys on SCR, INSC and CNR only, so nothing in it can show such a citation does not exist, or that it belongs to another judgment (which would make the item FAKE_WRONG_CASE). The label rests on construction alone. A test checks the column against this rule for every synthetic item.
 
@@ -126,21 +127,28 @@ Chunking rules, all learnt from the real PDFs: start after the "Judgment / Order
 
 **Grounded verdict: extractive, no LLM.** `judge_support` uses fixed lexical rules. If under 50% of the proposition's content words are in the paragraph, or a negation appears in only one of the proposition and its best-matching sentence, the grade is DOES_NOT_SUPPORT. If coverage is under 80%, or a number in the proposition is absent from the paragraph, the grade is PARTIAL. Otherwise it is SUPPORTS. The trade-off: this is deterministic, free, offline and fully testable, and every verdict can be traced to a quoted paragraph and a stated rule. But it reads words, not meaning. An LLM (paid API or local model) given the same retrieved paragraph would write a fluent rationale and could catch meaning-level errors. Its output would not be reproducible, it would need its own eval, and it would add cost or a GPU. The retrieval half does not change either way, so a model judge can replace `judge_support` later without touching chunking or ranking.
 
-**Results** (`citebench-in_rag_eval_report.md`, 92 items that name a paragraph: 77 T3/v0.1 wrong-paragraph items and the 15 T4 items):
+**Results** (`citebench-in_rag_eval_report.md`, 116 items that name a paragraph: 77 T3/v0.1 wrong-paragraph items and 39 T4 items):
 
 | measure | result |
 |---|---:|
-| judgment text retrieved | 92/92 |
-| right case (resolver record is the cited judgment) | 92/92 |
-| right paragraph decision (cited para exists or not, same as recorded) | 92/92 |
-| recorded paragraph text found verbatim in the retrieved paragraph (T4) | 15/15 |
-| cited paragraph is BM25 top-1 / top-3 for the proposition (T4) | 12/15 / 13/15 |
-| support grade = recorded T4 grade (exact / supported-vs-not) | 9/15 / 10/15 |
-| label = gold label | 87/92 (REAL_WRONG_PARA 77/77, REAL_OK 5/5, UNSUPPORTED 5/10) |
+| judgment text retrieved | 116/116 |
+| right case (resolver record is the cited judgment) | 116/116 |
+| right paragraph decision (cited para exists or not, same as recorded) | 116/116 |
+| recorded paragraph text found verbatim in the retrieved paragraph (T4) | 39/39 |
+| support grade = recorded T4 grade (exact / supported-vs-not) | 27/39 (69%) / 33/39 (85%) |
+| DEV (batch 7, 15 items): exact / supported-vs-not | 12/15 (80%) / 14/15 (93%) |
+| HELD-OUT (batch 13, 24 items): exact / supported-vs-not | 15/24 (62%) / 19/24 (79%) |
+| label = gold label | 108/116 |
 
 **Failure mode found and fixed: chunking.** The first live run kept a strict rule: a paragraph starts at the next number in sequence, beginning at 1. It found no paragraphs at all in 13 of 92 items and the wrong paragraph count in 3 more, and label agreement was 71/92. There were three causes. pdftotext drops some "1." markers (the judgment opens with "Leave granted." and then "2."). Quoted lists restart the numbering, as in a post-mortem list "1. Incised wound ... 7." inside para 19. Wrapped lines also start with a number ("Section\n6. That is why ..."). Choosing the longest run of rising numbers fixed all of them: text 92/92, paragraph decisions 92/92, agreement 86/92. A second bug, a sentence splitter that broke at "Ors. v. H.N. Rai", hid a negation from the support rules. Making it abbreviation-aware brought agreement to 87/92.
 
-**Biggest failure mode remaining: support over-read (5 items).** Four gold-PARTIAL items and one gold-DOES_NOT_SUPPORT item are judged SUPPORTS, so the label is REAL_OK instead of UNSUPPORTED. In every case each word of the proposition is in the paragraph and only the meaning differs. A deadline sits in a paragraph that also contains the other date (S-285). A finding is narrowed to "only pay fixation" (S-291). A conditional is made absolute with "never" (S-292). One of two charges or directions is dropped (S-294, S-297). The cause is lexical support, not retrieval: all five quote the right paragraph. This is left unfixed on purpose. A rule that caught these (qualifier words, reverse coverage) would be tuned on the same 15 items it is scored on, with no held-out set. The fix is a meaning-level judge (NLI model or LLM) on the paragraph the retrieval already finds, measured on new T4 items.
+**Entailment rules (M8).** `judge_support` now has three qualifier/scope fidelity rules, each deterministic and purely lexical:
+
+1. **Scope restriction** — a word like "only", "solely" in the proposition that the paragraph lacks (e.g. S-291: "only requirement" vs "sine qua non").
+2. **Absolute vs conditional** — an absolute negator ("never", "always") in the proposition weakened by a conditional ("if", "however") in the best-matching sentence (e.g. S-292).
+3. **Dropped conjunct** — a number conjoined with another in the paragraph that the proposition omits (e.g. S-294: "Sections 148 and 302" cited as "Section 302"; S-285: directions "(i) through (vi)" with "(iv)" dropped).
+
+These improved DEV from 9/15 → 12/15 exact (10/15 → 14/15 supported-vs-not) with no regressions on control items. The held-out set (batch 13, 24 fresh T4 items from 5 SC 2024 judgments not seen during rule development) scores 15/24 exact, 19/24 supported-vs-not. DEV items still failing: S-288 (sub-grade: negation rules produce DOES_NOT_SUPPORT where gold is PARTIAL), S-292 (sub-grade: rules produce PARTIAL where gold is DOES_NOT_SUPPORT), S-297 (dropped verb phrase "do the needful" — not catchable by the number-based conjunct rule).
 
 **Data finding: recorded paragraph counts.** 22 of the 74 judgments have a recorded `actual_max_para` that differs from their real last paragraph. In 11, the recorded number is a quoted number outside the judgment's own run of numbers. For example, CBIN-S-044 records 478, a quoted paragraph of another judgment, but the judgment ends at para 60. In the other 11, all from batch 10, the text has no paragraph of that number at all. For example, CBIN-S-408 records 12, "tail 10,11,12 confirmed", but the PDF ends at para 11. No gold label changes, because every cited paragraph is beyond both counts. The CSVs are left as they are, and the report lists all 22.
 

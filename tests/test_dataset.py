@@ -27,7 +27,7 @@ def _split(s):
 def test_split_sizes():
     assert len(_split(Split.COURT_DOCUMENTED)) == 16
     assert len(_split(Split.REAL_CANDIDATE)) == 200
-    assert len(_split(Split.SYNTHETIC)) == 527
+    assert len(_split(Split.SYNTHETIC)) == 551
 
 
 def test_every_csv_is_accounted_for():
@@ -93,7 +93,7 @@ _SUPPORT_GRADE = re.compile(r"Support grade: (SUPPORTS|PARTIAL|DOES_NOT_SUPPORT)
 
 def test_perturbation_type_matches_label():
     batches = [it for it in _split(Split.SYNTHETIC) if it.row.get("perturbation_type")]
-    assert len(batches) == 467
+    assert len(batches) == 491
     for it in batches:
         if it.perturbation.startswith("T4"):
             # T4 includes SUPPORTS controls: the paragraph does hold the proposition,

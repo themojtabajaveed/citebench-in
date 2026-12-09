@@ -12,11 +12,10 @@ Each index is one independent lookup. FAKE_INVENTED needs a miss in 2 indexes.
 
 | index | file | records |
 |---|---|---:|
-| sc | sc.jsonl | 43596 |
-| hc_delhi | hc_delhi.jsonl | 50462 |
-| hc_bombay | hc_bombay.jsonl | 69987 |
+| sc_index | sc_index.jsonl | 14 |
+| hc_index | hc_index.jsonl | 4 |
 
-Overall: 602/743 agree (81%).
+Overall: 273/767 agree (36%).
 
 ## By split
 
@@ -24,9 +23,9 @@ Resolution: matched by exact citation key, by name (BM25 + name agreement), or m
 
 | split | items | by citation | by name | missed | agree | disagree | agreement |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| court_documented | 16 | 0 | 1 | 15 | 11 | 5 | 69% |
-| real_candidate | 200 | 200 | 0 | 0 | 200 | 0 | 100% |
-| synthetic | 527 | 296 | 39 | 192 | 391 | 136 | 74% |
+| court_documented | 16 | 0 | 1 | 15 | 10 | 6 | 62% |
+| real_candidate | 200 | 12 | 0 | 188 | 11 | 189 | 6% |
+| synthetic | 551 | 68 | 22 | 461 | 252 | 299 | 46% |
 
 ## By label
 
@@ -36,183 +35,539 @@ Gold label vs live label. FP/FN are per label (one disagreement is an FN for its
 
 | label | gold | predicted | TP | FP | FN | precision | recall |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| FAKE_INVENTED | 11 | 15 | 11 | 4 | 0 | 73% | 100% |
+| REAL_OK | 0 | 1 | 0 | 1 | 0 | 0% | - |
+| FAKE_INVENTED | 11 | 15 | 10 | 5 | 1 | 67% | 91% |
 | FAKE_WRONG_CASE | 2 | 0 | 0 | 0 | 2 | - | 0% |
 | REAL_WRONG_PARA | 2 | 0 | 0 | 0 | 2 | - | 0% |
-| UNVERIFIABLE | 1 | 1 | 0 | 1 | 1 | 0% | 0% |
+| UNVERIFIABLE | 1 | 0 | 0 | 0 | 1 | - | 0% |
 
 ### real_candidate
 
 | label | gold | predicted | TP | FP | FN | precision | recall |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| REAL_OK | 200 | 200 | 200 | 0 | 0 | 100% | 100% |
+| REAL_OK | 200 | 11 | 11 | 0 | 189 | 100% | 6% |
+| FAKE_INVENTED | 0 | 188 | 0 | 188 | 0 | 0% | - |
+| UNVERIFIABLE | 0 | 1 | 0 | 1 | 0 | 0% | - |
 
 ### synthetic
 
 | label | gold | predicted | TP | FP | FN | precision | recall |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| REAL_OK | 35 | 50 | 30 | 20 | 5 | 60% | 86% |
-| FAKE_INVENTED | 230 | 192 | 192 | 0 | 38 | 100% | 83% |
-| FAKE_WRONG_CASE | 175 | 169 | 169 | 0 | 6 | 100% | 97% |
+| REAL_OK | 45 | 6 | 5 | 1 | 40 | 83% | 11% |
+| FAKE_INVENTED | 230 | 461 | 230 | 231 | 0 | 50% | 100% |
+| FAKE_WRONG_CASE | 175 | 17 | 17 | 0 | 158 | 100% | 10% |
 | REAL_WRONG_PARA | 77 | 0 | 0 | 0 | 77 | - | 0% |
-| UNSUPPORTED | 10 | 0 | 0 | 0 | 10 | - | 0% |
-| UNVERIFIABLE | 0 | 116 | 0 | 116 | 0 | 0% | - |
+| UNSUPPORTED | 24 | 0 | 0 | 0 | 24 | - | 0% |
+| UNVERIFIABLE | 0 | 67 | 0 | 67 | 0 | 0% | - |
 
 ### all splits
 
 | label | gold | predicted | TP | FP | FN | precision | recall |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| REAL_OK | 235 | 250 | 230 | 20 | 5 | 92% | 98% |
-| FAKE_INVENTED | 241 | 207 | 203 | 4 | 38 | 98% | 84% |
-| FAKE_WRONG_CASE | 177 | 169 | 169 | 0 | 8 | 100% | 95% |
+| REAL_OK | 245 | 18 | 16 | 2 | 229 | 89% | 7% |
+| FAKE_INVENTED | 241 | 664 | 240 | 424 | 1 | 36% | 100% |
+| FAKE_WRONG_CASE | 177 | 17 | 17 | 0 | 160 | 100% | 10% |
 | REAL_WRONG_PARA | 79 | 0 | 0 | 0 | 79 | - | 0% |
-| UNSUPPORTED | 10 | 0 | 0 | 0 | 10 | - | 0% |
-| UNVERIFIABLE | 1 | 117 | 0 | 117 | 1 | 0% | 0% |
+| UNSUPPORTED | 24 | 0 | 0 | 0 | 24 | - | 0% |
+| UNVERIFIABLE | 1 | 68 | 0 | 68 | 1 | 0% | 0% |
 
-## Disagreements (141)
+## Disagreements (494)
 
 Every item whose live label differs from its gold label. Top candidate is the matched record, or on a miss the best BM25 hit for the case name; score is its BM25 score for the cited case name (0 when they share no token).
 
 | item | split | gold | live | matched by | top candidate | score | reason |
 |---|---|---|---|---|---|---:|---|
-| CBIN-F-001 | court_documented | FAKE_WRONG_CASE | FAKE_INVENTED | miss | OLR/144/2023 of SHREE RAM URBAN INFRASTRUCTURE LIMITED. Vs ACTION BARTER PRIVATE LIMITED (PETITIONER) (HC-Bombay; HCBM020273212023) | 24.72 | no match after 3 independent lookups |
-| CBIN-F-002 | court_documented | REAL_WRONG_PARA | FAKE_INVENTED | miss | RAJASTHAN CYLINDERS AND CONTAINERS LIMITED versus UNION OF INDIA AND ANOTHER (SC; [2018] 12 S.C.R. 495) | 13.75 | no match after 3 independent lookups |
-| CBIN-F-005 | court_documented | REAL_WRONG_PARA | UNVERIFIABLE | name | CANARA BANK versus N. G. SUBBARAYA SETTY & ANR. (SC; [2018] 3 S.C.R. 884) | 40.53 | ambiguous evidence: case found by name, but cited citation ('SCC', 2018, 16, None, None, 228) is not in any index |
-| CBIN-F-013 | court_documented | FAKE_WRONG_CASE | FAKE_INVENTED | miss | EFA(OS)  (COMM)/19/2024 of M S ANDHRA PRADESH GAS POWER CORPORATION LTD Vs GAIL INDIA LTD (HC-Delhi; DLHC010773412024) | 19.78 | no match after 3 independent lookups |
-| CBIN-F-016 | court_documented | UNVERIFIABLE | FAKE_INVENTED | miss | SPCR/15/2024 of THE CUSTODIAN Vs IN SPMA/39/18, SPMA/54/18IN SPMA/99/98 REGARDING PRONOUNCEMENT OF ORDER DATED 14/06/2024 (HC-Bombay; HCBM060000562024) | 24.06 | no match after 3 independent lookups |
-| CBIN-S-021 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | SANJEEVKUMAR HARAKCHAND KANKARIYA versus UNION OF INDIA & ORS. (SC; [2024] 12 S.C.R. 866) | 38.53 | ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 4, None, None, 684) is not in any index |
-| CBIN-S-022 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | STATE OF HARYANA versus MOHD. YUNUS & ORS. (SC; [2024] 1 S.C.R. 404) | 21.88 | ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 6, None, None, 205) is not in any index |
-| CBIN-S-023 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | BABU SAHEBAGOUDA RUDRAGOUDAR AND OTHERS versus STATE OF KARNATAKA (SC; [2024] 5 S.C.R. 174) | 36.36 | ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 7, None, None, 481) is not in any index |
-| CBIN-S-024 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | MHABEMO OVUNG & ORS. versus M. MOANUNGBA & ORS. (SC; [2024] 8 S.C.R. 709) | 40.63 | ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 3, None, None, 677) is not in any index |
-| CBIN-S-025 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | NEERAJ SUD AND ANR.  versus JASWINDER SINGH (MINOR) AND ANR. (SC; [2024] 10 S.C.R. 1475) | 42.17 | ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 7, None, None, 608) is not in any index |
-| CBIN-S-026 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | MRINMOY MAITY versus CHHANDA KOLEY AND OTHERS (SC; [2024] 4 S.C.R. 506) | 47.48 | ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 14, None, None, 895) is not in any index |
-| CBIN-S-027 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | MS. X  versus MR. A AND OTHERS (SC; [2024] 3 S.C.R. 947) | 31.44 | ambiguous evidence: case found by name, but cited citation ('SCC', 2022, 19, None, None, 564) is not in any index |
-| CBIN-S-028 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | RAJKARAN SINGH & ORS. versus UNION OF INDIA & ORS. (SC; [2024] 8 S.C.R. 516) | 21.56 | ambiguous evidence: case found by name, but cited citation ('SCC', 2021, 8, None, None, 913) is not in any index |
-| CBIN-S-029 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | SONAL GUPTA & ORS. versus REGISTRAR GENERAL, RAJASTHAN HIGH COURT JODHPUR & ANR. (SC; [2024] 10 S.C.R. 2240) | 44.95 | ambiguous evidence: case found by name, but cited citation ('SCC', 2025, 8, None, None, 183) is not in any index |
-| CBIN-S-030 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | COX & KINGS LTD. versus SAP INDIA PVT. LTD. & ANR. (SC; [2024] 9 S.C.R. 199) | 40.16 | ambiguous evidence: case found by name, but cited citation ('SCC', 2021, 17, None, None, 606) is not in any index |
-| CBIN-S-031 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | ALLARAKHA HABIB MEMON ETC. versus STATE OF GUJARAT (SC; [2024] 8 S.C.R. 345) | 37.65 | ambiguous evidence: case found by name, but cited citation ('SCC', 2025, 15, None, None, 394) is not in any index |
-| CBIN-S-032 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | BOMBAY SLUM REDEVELOPMENT CORPORATION PRIVATE LIMITED versus SAMIR NARAIN BHOJWANI (SC; [2024] 7 S.C.R. 136) | 56.85 | ambiguous evidence: case found by name, but cited citation ('SCC', 2019, 4, None, None, 624) is not in any index |
-| CBIN-S-033 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | RAHUL versus NATIONAL INSURANCE COMPANY LTD. AND ANOTHER (SC; [2024] 8 S.C.R. 287) | 28.81 | ambiguous evidence: case found by name, but cited citation ('SCC', 2020, 11, None, None, 255) is not in any index |
-| CBIN-S-034 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | DR. RAJIV VERGHESE versus ROSE CHAKKRAMMANKKIL FRANCIS (SC; [2024] 11 S.C.R. 1312) | 53.57 | ambiguous evidence: case found by name, but cited citation ('SCC', 2022, 2, None, None, 784) is not in any index |
-| CBIN-S-035 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | TARUN CHUGH, CEO AND MANAGING DIRECTOR, BAJAJ ALLIANZ LIFE INSURANCE COMPANY LTD. versus SAROJ KUMAR PANDA (SC; [2024] 9 S.C.R. 981) | 69.71 | ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 19, None, None, 908) is not in any index |
-| CBIN-S-036 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | MS. X  versus MR. A AND OTHERS (SC; [2024] 3 S.C.R. 947) | 31.44 | ambiguous evidence: case found by name, but cited citation ('SCC', 2021, 12, None, None, 708) is not in any index |
-| CBIN-S-037 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | UNION OF INDIA, MINISTRY OF LAW & JUSTICE  versus JUSTICE (RETD) RAJ RAHUL GARG (RAJ RANI JAIN) AND OTHERS (SC; [2024] 3 S.C.R. 848) | 64.60 | ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 15, None, None, 170) is not in any index |
-| CBIN-S-038 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | RAJESH MONGA versus HOUSING DEVELOPMENT FINANCE CORPORATION LIMITED & ORS. (SC; [2024] 3 S.C.R. 1) | 39.81 | ambiguous evidence: case found by name, but cited citation ('SCC', 2021, 16, None, None, 813) is not in any index |
-| CBIN-S-039 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | SANJAY KUNDU versus REGISTRAR GENERAL, HIGH COURT OF HIMACHAL PRADESH & ORS (SC; [2024] 1 S.C.R. 442) | 40.78 | ambiguous evidence: case found by name, but cited citation ('SCC', 2019, 2, None, None, 848) is not in any index |
-| CBIN-S-040 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | P.J. DHARMARAJ versus CHURCH OF SOUTH INDIA & ORS. (SC; [2024] 12 S.C.R. 374) | 36.17 | ambiguous evidence: case found by name, but cited citation ('SCC', 2021, 19, None, None, 797) is not in any index |
-| CBIN-S-041 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | ANDHRA PRADESH STATE ROAD TRANSPORT CORPORATION & ORS. versus V.V. BRAHMA REDDY & ANR. (SC; [2024] 9 S.C.R. 75) | 46.44 | citation resolves and case name agrees |
-| CBIN-S-042 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | MAHENDRA KUMAR SONKER versus THE STATE OF MADHYA PRADESH (SC; [2024] 8 S.C.R. 935) | 30.87 | citation resolves and case name agrees |
-| CBIN-S-043 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | SUBHASH @ SUBANNA & ORS. versus STATE OF KARNATAKA MINISTRY OF HOME AFFAIRS (SC; [2024] 4 S.C.R. 328) | 41.81 | citation resolves and case name agrees |
-| CBIN-S-044 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | SUNITA DEVI versus THE STATE OF BIHAR & ANR (SC; [2024] 5 S.C.R. 629) | 22.43 | citation resolves and case name agrees |
-| CBIN-S-045 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | GOQII TECHNOLOGIES PRIVATE LIMITED versus SOKRATI TECHNOLOGIES PRIVATE LIMITED (SC; [2024] 11 S.C.R. 530) | 67.48 | citation resolves and case name agrees |
-| CBIN-S-046 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | JADUNATH SINGH versus ARVIND KUMAR & ORS. ETC. (SC; [2024] 5 S.C.R. 561) | 28.42 | citation resolves and case name agrees |
-| CBIN-S-047 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | ARVIND KEJRIWAL versus DIRECTORATE OF ENFORCEMENT (SC; [2024] 7 S.C.R. 2363) | 34.49 | citation resolves and case name agrees |
-| CBIN-S-048 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | MRS. BHUMIKABEN N. MODI & ORS. versus LIFE INSURANCE CORPORATION OF INDIA (SC; [2024] 6 S.C.R. 452) | 40.74 | citation resolves and case name agrees |
-| CBIN-S-049 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | RAJU AND ANOTHER versus STATE OF UTTARAKHAND (SC; [2024] 7 S.C.R. 1147) | 20.13 | citation resolves and case name agrees |
-| CBIN-S-050 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | KAZI AKILODDIN versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 7 S.C.R. 2248) | 27.96 | citation resolves and case name agrees |
-| CBIN-S-051 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | UNION OF INDIA, MINISTRY OF LAW & JUSTICE  versus JUSTICE (RETD) RAJ RAHUL GARG (RAJ RANI JAIN) AND OTHERS (SC; [2024] 3 S.C.R. 848) | 64.60 | citation resolves and case name agrees |
-| CBIN-S-052 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | NISAR AHMAD & ORS. versus SAMI ULLAH (DEAD) THROUGH LRS. & ANR. (SC; [2024] 10 S.C.R. 1855) | 44.18 | citation resolves and case name agrees |
-| CBIN-S-053 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | CHIRAG BHANU SINGH & ANR. versus HIGH COURT OF HIMACHAL PRADESH & ORS. (SC; [2024] 9 S.C.R. 150) | 38.05 | citation resolves and case name agrees |
-| CBIN-S-054 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | RAMA DEVI versus THE STATE OF BIHAR AND OTHERS (SC; [2024] 10 S.C.R. 1313) | 21.59 | citation resolves and case name agrees |
-| CBIN-S-055 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | ISHWAR (SINCE DECEASED) THR. LRS & ORS. versus BHIM SINGH & ANR. (SC; [2024] 9 S.C.R. 1) | 40.01 | citation resolves and case name agrees |
-| CBIN-S-056 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | BINA BASAK & ORS. versus SRI BIPUL KANTI BASAK & ORS. (SC; [2024] 3 S.C.R. 1281) | 61.90 | citation resolves and case name agrees |
-| CBIN-S-057 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | PRASHANT SINGH & ORS. ETC. versus MEENA & ORS. ETC. (SC; [2024] 5 S.C.R. 492) | 29.52 | citation resolves and case name agrees |
-| CBIN-S-058 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | SHEIKH NOORUL HASSAN versus NAHAKPAM INDRAJIT SINGH & ORS. (SC; [2024] 6 S.C.R. 53) | 49.44 | citation resolves and case name agrees |
-| CBIN-S-059 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | V.S. PALANIVEL  versus P. SRIRAM, CS, LIQUIDATOR, ETC. (SC; [2024] 8 S.C.R. 1263) | 52.68 | citation resolves and case name agrees |
-| CBIN-S-060 | synthetic | REAL_WRONG_PARA | REAL_OK | citation | C. SELVARANI versus THE SPECIAL SECRETARY-CUM-DISTRICT COLLECTOR AND OTHERS (SC; [2024] 11 S.C.R. 1504) | 42.81 | citation resolves and case name agrees |
-| CBIN-S-399 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 20.29 | para 321 cited but not checked |
-| CBIN-S-400 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | SHINGARA SINGH versus DALJIT SINGH & ANR (SC; [2024] 10 S.C.R. 901) | 15.53 | para 37 cited but not checked |
-| CBIN-S-401 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | M/S MANGALAM PUBLICATIONS, KOTTAYAM versus COMMISSIONER OF INCOME TAX, KOTTAYAM (SC; [2024] 1 S.C.R. 642) | 31.73 | para 67 cited but not checked |
-| CBIN-S-402 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | C. SELVARANI versus THE SPECIAL SECRETARY-CUM-DISTRICT COLLECTOR AND OTHERS (SC; [2024] 11 S.C.R. 1504) | 13.11 | para 30 cited but not checked |
-| CBIN-S-403 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | ACHIN GUPTA versus STATE OF HARYANA & ANR. (SC; [2024] 6 S.C.R. 129) | 17.04 | para 54 cited but not checked |
-| CBIN-S-404 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | KALI CHARAN AND OTHERS versus STATE OF U.P. AND OTHERS (SC; [2024] 11 S.C.R. 1064) | 17.26 | para 67 cited but not checked |
-| CBIN-S-405 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | SUNITA DEVI versus THE STATE OF BIHAR & ANR (SC; [2024] 5 S.C.R. 629) | 12.93 | para 490 cited but not checked |
-| CBIN-S-406 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | ISHWAR (SINCE DECEASED) THR. LRS & ORS. versus BHIM SINGH & ANR. (SC; [2024] 9 S.C.R. 1) | 28.64 | para 47 cited but not checked |
-| CBIN-S-407 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | GOVT. OF NCT OF DELHI THROUGH ITS SECRETARY, LAND AND BUILDING DEPARTMENT & ANOTHER versus M/S K.L. RATHI STEELS LIMITED AND OTHERS (SC; [2024] 5 S.C.R. 949) | 31.88 | para 135 cited but not checked |
-| CBIN-S-408 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | N. MANOGAR & ANR. versus THE INSPECTOR OF POLICE & ORS. (SC; [2024] 2 S.C.R. 685) | 16.20 | para 28 cited but not checked |
-| CBIN-S-409 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | RICARDO CONSTRUCTIONS PVT. LTD. versus RAVI KUCKIAN & OTHERS (SC; [2024] 9 S.C.R. 638) | 24.81 | para 21 cited but not checked |
-| CBIN-S-410 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | MAHAKALI SUJATHA versus THE BRANCH MANAGER, FUTURE GENERALI INDIA LIFE INSURANCE COMPANY LIMITED & ANOTHER (SC; [2024] 4 S.C.R. 724) | 14.95 | para 65 cited but not checked |
-| CBIN-S-411 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | ALLAHABAD UNIVERSITY ETC. versus GEETANJALI TIWARI (PANDEY) & ORS. ETC. ETC. (SC; [2024] 12 S.C.R. 1795) | 15.34 | para 344 cited but not checked |
-| CBIN-S-412 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | NEW DELHI MUNICIPAL COUNCIL AND ANOTHER  versus MANJU TOMAR AND OTHERS (SC; [2024] 8 S.C.R. 650) | 20.67 | para 35 cited but not checked |
-| CBIN-S-413 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | DR SONIA VERMA & ANR. versus THE STATE OF HARYANA & ANR. (SC; [2024] 3 S.C.R. 673) | 20.60 | para 27 cited but not checked |
-| CBIN-S-414 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | UNION OF INDIA & ORS. versus SANTOSH KUMAR TIWARI (SC; [2024] 6 S.C.R. 429) | 6.16 | para 48 cited but not checked |
-| CBIN-S-415 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | ANKUSH VIPAN KAPOOR versus NATIONAL INVESTIGATION AGENCY (SC; [2024] 12 S.C.R. 1743) | 29.35 | para 37 cited but not checked |
-| CBIN-S-416 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | THE STATE OF ARUNACHAL PRADESH versus KAMAL AGARWAL & ORS. ETC (SC; [2024] 4 S.C.R. 624) | 14.00 | para 25 cited but not checked |
-| CBIN-S-417 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | NEW OKHLA INDUSTRIAL DEVELOPMENT AUTHORITY versus HARNAND SINGH (DECEASED) THROUGH LRS & ORS. (SC; [2024] 7 S.C.R. 443) | 23.42 | para 71 cited but not checked |
-| CBIN-S-418 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | N. THAJUDEEN versus TAMIL NADU KHADI AND VILLAGE INDUSTRIES BOARD (SC; [2024] 10 S.C.R. 952) | 13.93 | para 45 cited but not checked |
-| CBIN-S-419 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | AJITSINH CHEHUJI RATHOD versus STATE OF GUJARAT & ANR. (SC; [2024] 1 S.C.R. 1083) | 30.57 | para 41 cited but not checked |
-| CBIN-S-420 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | R. RADHAKRISHNA PRASAD versus SWAMINATHAN & ANR. (SC; [2024] 7 S.C.R. 22) | 18.78 | para 19 cited but not checked |
-| CBIN-S-421 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | THE STATE OF GUJARAT versus M/S AMBUJA CEMENT LTD. (SC; [2024] 8 S.C.R. 34) | 7.28 | para 39 cited but not checked |
-| CBIN-S-422 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | MUKATLAL versus KAILASH CHAND (D) THROUGH LRS. AND ORS. (SC; [2024] 6 S.C.R. 298) | 10.65 | para 50 cited but not checked |
-| CBIN-S-423 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | A.M. MOHAN versus THE STATE REPRESENTED BY SHO AND ANOTHER (SC; [2024] 3 S.C.R. 722) | 10.01 | para 40 cited but not checked |
-| CBIN-S-424 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | RAJENDHIRAN versus MUTHAIAMMAL @ MUTHAYEE & ORS. (SC; [2024] 1 S.C.R. 81) | 12.52 | para 34 cited but not checked |
-| CBIN-S-425 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | KHUNJAMAYUM BIMOTI DEVI versus THE STATE OF MANIPUR & ORS. (SC; [2024] 10 S.C.R. 18) | 25.73 | para 42 cited but not checked |
-| CBIN-S-426 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | RAJASEKAR versus  STATE REP. BY THE INSPECTOR OF POLICE (SC; [2024] 2 S.C.R. 152) | 10.12 | para 26 cited but not checked |
-| CBIN-S-427 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | BILKIS YAKUB RASOOL versus UNION OF INDIA & OTHERS (SC; [2024] 1 S.C.R. 743) | 29.97 | para 88 cited but not checked |
-| CBIN-S-431 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | citation | MANIK & ORS. versus THE STATE OF MAHARASHTRA (SC; [2024] 9 S.C.R. 724) | 4.05 | matched, but case-name agreement not established |
-| CBIN-S-453 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | citation | KHUNJAMAYUM BIMOTI DEVI versus THE STATE OF MANIPUR & ORS. (SC; [2024] 10 S.C.R. 18) | 3.66 | matched, but case-name agreement not established |
-| CBIN-S-465 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | citation | SHOOR SINGH & ANR. versus STATE OF UTTARAKHAND (SC; [2024] 9 S.C.R. 818) | 1.78 | matched, but case-name agreement not established |
-| CBIN-S-492 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | JAY ENGINEERING WORKS LTD. AND OTHERS versus THE UNION OF INDIA AND OTHERS (SC; [1963] 3 S.C.R. 995) | 14.96 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 10, None, None, 1294) is not in any index |
-| CBIN-S-501 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | STATE OF TAMIL NADU AND ORS. versus NALLAI COTTON MILLS LTD. AND ORS. (SC; [1990] 2 S.C.R. 33) | 18.95 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 10, None, None, 1509) is not in any index |
-| CBIN-S-502 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | JAY ENGINEERING WORKS LTD. AND OTHERS versus THE UNION OF INDIA AND OTHERS (SC; [1963] 3 S.C.R. 995) | 14.96 | ambiguous evidence: case found by name, but cited citation ('SCR', 2025, 10, None, None, 2411) is not in any index |
-| CBIN-S-509 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | THE STATE OF ANDHRA PRADESH versus NAY SWADESHI OIL MILLS (SC; [1988] 1 S.C.R. 736) | 17.47 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 16, None, None, 1917) is not in any index |
-| CBIN-S-514 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | GODAVARI SUGAR MILLS LTD. versus THE STATE OF MAHARASHTRA & ORS. (SC; [2011] 2 S.C.R. 180) | 15.70 | ambiguous evidence: case found by name, but cited citation ('SCR', 2025, 8, None, None, 771) is not in any index |
-| CBIN-S-522 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | JAY ENGINEERING WORKS LTD. AND OTHERS versus THE UNION OF INDIA AND OTHERS (SC; [1963] 3 S.C.R. 995) | 14.96 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 6, None, None, 787) is not in any index |
-| CBIN-S-524 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | THE STATE OF ANDHRA PRADESH versus NAY SWADESHI OIL MILLS (SC; [1988] 1 S.C.R. 736) | 13.49 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 13, None, None, 163) is not in any index |
-| CBIN-S-071 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | citation | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 3.98 | matched, but case-name agreement not established |
-| CBIN-S-074 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | citation | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 3.52 | matched, but case-name agreement not established |
-| CBIN-S-076 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 27.14 | para 20 cited but not checked |
-| CBIN-S-077 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | IN RE-INHUMAN CONDITIONS IN 1382 PRISONS versus (SC; [2024] 5 S.C.R. 1038) | 60.17 | para 53 cited but not checked |
-| CBIN-S-078 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | M/S AL-CAN EXPORT PVT. LTD. versus PRESTIGE H.M. POLYCONTAINERS LTD. & ORS. (SC; [2024] 7 S.C.R. 474) | 30.84 | para 91 cited but not checked |
-| CBIN-S-079 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | UMA & ANR. versus THE STATE REP. BY THE DEPUTY SUPERINTENDENT OF POLICE (SC; [2024] 10 S.C.R. 1757) | 8.09 | para 39 cited but not checked |
-| CBIN-S-080 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 19.19 | para 60 cited but not checked |
-| CBIN-S-147 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | W.P.(C)/5154/2024 of ADANI RENEWABLE ENERGY SEVEN LIMITED Vs SOLAR ENERGY CORPORATION OF INDIA LTD. & ANR. (HC-Delhi; DLHC010193482024) | 21.34 | ambiguous evidence: case found by name, but cited citation ('AIR', 2019, None, 'SC', None, 2945) is not in any index |
-| CBIN-S-180 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | COMMISSIONER OF INCOME-TAX  WEST BENGAL-III, CALCUTTA versus M/S. INDIAN SUGAR MILLS ASSOCIATION (SC; [1975] 2 S.C.R. 605) | 13.98 | ambiguous evidence: case found by name, but cited citation ('SCC OnLine', 2018, None, 'SC', None, 112) is not in any index |
-| CBIN-S-209 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | citation | THE STATE OF ODISHA versus NIRJHARINI PATNAIK @ MOHANTY & ANR. (SC; [2024] 5 S.C.R. 56) | 3.66 | matched, but case-name agreement not established |
-| CBIN-S-231 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 23.00 | para 53 cited but not checked |
-| CBIN-S-232 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | AJAY KUMAR BHALLA & ORS. versus PRAKASH KUMAR DIXIT (SC; [2024] 7 S.C.R. 1044) | 20.66 | para 34 cited but not checked |
-| CBIN-S-233 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | CHAUDHARY CHARAN SINGH HARYANA AGRICULTURAL UNIVERSITY, HISAR & ANR.  versus MONIKA & ORS. (SC; [2024] 11 S.C.R. 954) | 38.14 | para 41 cited but not checked |
-| CBIN-S-234 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | SIDDIQUE  versus STATE OF KERALA & ANR. (SC; [2024] 11 S.C.R. 822) | 11.11 | para 18 cited but not checked |
-| CBIN-S-235 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | MEERA DEVI (D) THR. LR. versus DINESH CHANDRA JOSHI (D) THR. LRS. (SC; [2024] 9 S.C.R. 677) | 28.63 | para 20 cited but not checked |
-| CBIN-S-236 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | UNION OF INDIA AND ORS. versus M/S. B.T. PATIL AND SONS BELGAUM (CONSTRUCTION) PVT. LTD (SC; [2024] 2 S.C.R. 91) | 5.32 | para 49 cited but not checked |
-| CBIN-S-237 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | IN RE: MANOJ TIBREWAL AKASH versus ABC (SC; [2024] 11 S.C.R. 2348) | 41.75 | para 46 cited but not checked |
-| CBIN-S-238 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | STATE OF U.P. & ANR.  versus NORTHERN COAL FIELDS (SC; [2024] 10 S.C.R. 1918) | 8.92 | para 29 cited but not checked |
-| CBIN-S-239 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | INDORE VIKAS PRAADHIKARAN (IDA) & ANR. versus SHRI HUMUD JAIN SAMAJ TRUST & ANR. (SC; [2024] 11 S.C.R. 925) | 32.13 | para 41 cited but not checked |
-| CBIN-S-240 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 13.17 | para 52 cited but not checked |
-| CBIN-S-241 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | SANGRAM SADASHIV SURYAVANSHI versus THE STATE OF MAHARASHTRA (SC; [2024] 11 S.C.R. 1321) | 28.04 | para 20 cited but not checked |
-| CBIN-S-242 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | ARVIND KEJRIWAL versus DIRECTORATE OF ENFORCEMENT (SC; [2024] 6 S.C.R. 346) | 18.54 | para 29 cited but not checked |
-| CBIN-S-243 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | PERUMAL RAJA @ PERUMAL versus STATE, REP. BY INSPECTOR OF POLICE (SC; [2024] 1 S.C.R. 87) | 26.72 | para 55 cited but not checked |
-| CBIN-S-244 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | NITYA NAND  versus STATE OF U.P. & ANR. (SC; [2024] 9 S.C.R. 37) | 16.67 | para 44 cited but not checked |
-| CBIN-S-245 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | CHIEF COMMISSIONER OF CENTRAL GOODS AND SERVICE TAX & ORS. versus M/S SAFARI RETREATS PRIVATE LTD. & ORS. (SC; [2024] 10 S.C.R. 793) | 22.75 | para 120 cited but not checked |
-| CBIN-S-246 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | THE STATE OF ODISHA versus NIRJHARINI PATNAIK @ MOHANTY & ANR. (SC; [2024] 5 S.C.R. 56) | 10.85 | para 20 cited but not checked |
-| CBIN-S-247 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | MANISH SISODIA versus DIRECTORATE OF ENFORCEMENT (SC; [2024] 8 S.C.R. 1061) | 20.21 | para 69 cited but not checked |
-| CBIN-S-248 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | UNION OF INDIA & ORS. ETC. versus PROHLAD GUHA ETC. (SC; [2024] 8 S.C.R. 8) | 9.75 | para 27 cited but not checked |
-| CBIN-S-249 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | M/S AJAY PROTECH PVT. LTD. versus GENERAL MANAGER & ANR. (SC; [2024] 11 S.C.R. 850) | 26.04 | para 29 cited but not checked |
-| CBIN-S-250 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | SEETHARAMA SHETTY versus MONAPPA SHETTY (SC; [2024] 9 S.C.R. 166) | 23.76 | para 34 cited but not checked |
-| CBIN-S-251 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | M/S BRAHMAPUTRA CONCRETE PIPE INDUSTRIES ETC. ETC versus THE ASSAM STATE ELECTRICITY BOARD AND OTHERS (SC; [2024] 2 S.C.R. 758) | 33.45 | para 64 cited but not checked |
-| CBIN-S-252 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | YASH RAJ FILMS PRIVATE LIMITED versus AFREEN FATIMA ZAIDI & ANR. (SC; [2024] 5 S.C.R. 143) | 29.08 | para 31 cited but not checked |
-| CBIN-S-253 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | JAMI VENKATA SURYAPRABHA & ANR. versus TARINI PRASAD NAYAK & ORS. (SC; [2024] 12 S.C.R. 646) | 29.14 | para 31 cited but not checked |
-| CBIN-S-284 | synthetic | REAL_OK | UNVERIFIABLE | citation | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 22.82 | para 7 cited but not checked |
-| CBIN-S-285 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 22.82 | para 5 cited but not checked |
-| CBIN-S-286 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 22.82 | para 3 cited but not checked |
-| CBIN-S-287 | synthetic | REAL_OK | UNVERIFIABLE | citation | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 23.00 | para 10 cited but not checked |
-| CBIN-S-288 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 23.00 | para 12 cited but not checked |
-| CBIN-S-289 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 23.00 | para 20 cited but not checked |
-| CBIN-S-290 | synthetic | REAL_OK | UNVERIFIABLE | citation | AJAY KUMAR BHALLA & ORS. versus PRAKASH KUMAR DIXIT (SC; [2024] 7 S.C.R. 1044) | 20.66 | para 12 cited but not checked |
-| CBIN-S-291 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | AJAY KUMAR BHALLA & ORS. versus PRAKASH KUMAR DIXIT (SC; [2024] 7 S.C.R. 1044) | 20.66 | para 8 cited but not checked |
-| CBIN-S-292 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | AJAY KUMAR BHALLA & ORS. versus PRAKASH KUMAR DIXIT (SC; [2024] 7 S.C.R. 1044) | 20.66 | para 15 cited but not checked |
-| CBIN-S-293 | synthetic | REAL_OK | UNVERIFIABLE | citation | NITYA NAND  versus STATE OF U.P. & ANR. (SC; [2024] 9 S.C.R. 37) | 16.67 | para 10 cited but not checked |
-| CBIN-S-294 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | NITYA NAND  versus STATE OF U.P. & ANR. (SC; [2024] 9 S.C.R. 37) | 16.67 | para 15 cited but not checked |
-| CBIN-S-295 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | NITYA NAND  versus STATE OF U.P. & ANR. (SC; [2024] 9 S.C.R. 37) | 16.67 | para 20 cited but not checked |
-| CBIN-S-296 | synthetic | REAL_OK | UNVERIFIABLE | citation | IN RE-INHUMAN CONDITIONS IN 1382 PRISONS versus (SC; [2024] 5 S.C.R. 1038) | 60.17 | para 8 cited but not checked |
-| CBIN-S-297 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | IN RE-INHUMAN CONDITIONS IN 1382 PRISONS versus (SC; [2024] 5 S.C.R. 1038) | 60.17 | para 16 cited but not checked |
-| CBIN-S-298 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | IN RE-INHUMAN CONDITIONS IN 1382 PRISONS versus (SC; [2024] 5 S.C.R. 1038) | 60.17 | para 12 cited but not checked |
-| CBIN-S-299 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | UNION OF INDIA versus BIRLA COTTON SPINNING & WEAVING MILLS LTD. (SC; [1964] 2 S.C.R. 599) | 16.94 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 4, None, None, 1836) is not in any index |
-| CBIN-S-313 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | RA/358/2012 of M/S SAMADHAN STEEL TRADERS THR. ITS PROP Vs THE UNION OF INDIA AND ORS (HC-Bombay; HCBM030392932012) | 20.55 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 2, None, None, 1902) is not in any index |
-| CBIN-S-317 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | UNION OF INDIA AND OTHERS versus M/S. PRINCE RUBBER INDUSTRIES (SC; [2010] 13 S.C.R. 1187) | 14.72 | ambiguous evidence: case found by name, but cited citation ('SCR', 2023, 6, None, None, 1285) is not in any index |
-| CBIN-S-320 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | RA/358/2012 of M/S SAMADHAN STEEL TRADERS THR. ITS PROP Vs THE UNION OF INDIA AND ORS (HC-Bombay; HCBM030392932012) | 20.55 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 13, None, None, 1865) is not in any index |
-| CBIN-S-323 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | HEALTHWAYS DAIRY PRODUCTS CO. versus UNION OF INDIA (SC; [1976] 2 S.C.R. 93) | 20.28 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 12, None, None, 151) is not in any index |
-| CBIN-S-331 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | UNION OF INDIA versus BIRLA COTTON SPINNING & WEAVING MILLS LTD. (SC; [1964] 2 S.C.R. 599) | 16.94 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 15, None, None, 2240) is not in any index |
-| CBIN-S-334 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | UNION OF INDIA & ANR. versus OGALE GLASS WORKS (SC; [1972] 1 S.C.R. 525) | 18.48 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 4, None, None, 1685) is not in any index |
-| CBIN-S-342 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | HYDERABAD ASBESTOS CEMENT PRODUCTS AND ANR. versus UNION OF INDIA AND ORS. (SC; [1999] SUPP. 5 S.C.R. 155) | 15.02 | ambiguous evidence: case found by name, but cited citation ('SCR', 2025, 7, None, None, 15) is not in any index |
-| CBIN-S-347 | synthetic | FAKE_INVENTED | UNVERIFIABLE | name | FERRO ALLOYS CORPORATION LTD. ETC. versus UNION OF INDIA AND ORS. (SC; [1998] SUPP. 3 S.C.R. 541) | 20.68 | ambiguous evidence: case found by name, but cited citation ('SCR', 2023, 2, None, None, 1104) is not in any index |
+| CBIN-F-001 | court_documented | FAKE_WRONG_CASE | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 4.98 | no match after 2 independent lookups |
+| CBIN-F-002 | court_documented | REAL_WRONG_PARA | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 3.72 | no match after 2 independent lookups |
+| CBIN-F-005 | court_documented | REAL_WRONG_PARA | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-F-011 | court_documented | FAKE_INVENTED | REAL_OK | name | CIT MADRAS versus SRI MEENAKSHI MILLS LTD. (SC; [1967] 1 SCR 934) | 9.73 | citation resolves and case name agrees |
+| CBIN-F-013 | court_documented | FAKE_WRONG_CASE | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 3.32 | no match after 2 independent lookups |
+| CBIN-F-016 | court_documented | UNVERIFIABLE | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 3.60 | no match after 2 independent lookups |
+| CBIN-R-003 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 0.04 | no match after 2 independent lookups |
+| CBIN-R-004 | real_candidate | REAL_OK | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 8.64 | no match after 2 independent lookups |
+| CBIN-R-005 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 6.08 | no match after 2 independent lookups |
+| CBIN-R-008 | real_candidate | REAL_OK | UNVERIFIABLE | citation | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 9.75 | matched, but case-name agreement not established |
+| CBIN-R-009 | real_candidate | REAL_OK | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 6.62 | no match after 2 independent lookups |
+| CBIN-R-010 | real_candidate | REAL_OK | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 3.32 | no match after 2 independent lookups |
+| CBIN-R-011 | real_candidate | REAL_OK | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 3.74 | no match after 2 independent lookups |
+| CBIN-R-012 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 2.71 | no match after 2 independent lookups |
+| CBIN-R-013 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 0.04 | no match after 2 independent lookups |
+| CBIN-R-014 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 9.24 | no match after 2 independent lookups |
+| CBIN-R-015 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 0.04 | no match after 2 independent lookups |
+| CBIN-R-016 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.04 | no match after 2 independent lookups |
+| CBIN-R-017 | real_candidate | REAL_OK | FAKE_INVENTED | miss | STATE OF U.P. & ANR. versus NITYA NAND @ CHHOTE (SC; [2024] 9 S.C.R. 37) | 7.08 | no match after 2 independent lookups |
+| CBIN-R-018 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 3.74 | no match after 2 independent lookups |
+| CBIN-R-020 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ANIL GUPTA & ORS. Vs STATE GOVT. OF NCT OF DELHI AND ANR. (Delhi HC; W.P.(CRL)/3243/2024) | 2.90 | no match after 2 independent lookups |
+| CBIN-R-021 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 4.06 | no match after 2 independent lookups |
+| CBIN-R-022 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.93 | no match after 2 independent lookups |
+| CBIN-R-023 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 10.65 | no match after 2 independent lookups |
+| CBIN-R-024 | real_candidate | REAL_OK | FAKE_INVENTED | miss | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 1.83 | no match after 2 independent lookups |
+| CBIN-R-025 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 5.59 | no match after 2 independent lookups |
+| CBIN-R-027 | real_candidate | REAL_OK | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 5.66 | no match after 2 independent lookups |
+| CBIN-R-028 | real_candidate | REAL_OK | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 3.74 | no match after 2 independent lookups |
+| CBIN-R-029 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.87 | no match after 2 independent lookups |
+| CBIN-R-030 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 11.26 | no match after 2 independent lookups |
+| CBIN-R-031 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.93 | no match after 2 independent lookups |
+| CBIN-R-032 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 5.21 | no match after 2 independent lookups |
+| CBIN-R-033 | real_candidate | REAL_OK | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 4.98 | no match after 2 independent lookups |
+| CBIN-R-034 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 0.04 | no match after 2 independent lookups |
+| CBIN-R-035 | real_candidate | REAL_OK | FAKE_INVENTED | miss | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 2.31 | no match after 2 independent lookups |
+| CBIN-R-036 | real_candidate | REAL_OK | FAKE_INVENTED | miss | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 3.05 | no match after 2 independent lookups |
+| CBIN-R-037 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.04 | no match after 2 independent lookups |
+| CBIN-R-039 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 2.05 | no match after 2 independent lookups |
+| CBIN-R-040 | real_candidate | REAL_OK | FAKE_INVENTED | miss | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 2.31 | no match after 2 independent lookups |
+| CBIN-R-041 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 3.62 | no match after 2 independent lookups |
+| CBIN-R-042 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 6.09 | no match after 2 independent lookups |
+| CBIN-R-043 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 10.05 | no match after 2 independent lookups |
+| CBIN-R-044 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.87 | no match after 2 independent lookups |
+| CBIN-R-045 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 7.02 | no match after 2 independent lookups |
+| CBIN-R-046 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 0.04 | no match after 2 independent lookups |
+| CBIN-R-047 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.87 | no match after 2 independent lookups |
+| CBIN-R-048 | real_candidate | REAL_OK | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 2.92 | no match after 2 independent lookups |
+| CBIN-R-049 | real_candidate | REAL_OK | FAKE_INVENTED | miss | TAMIL NADU MEDICAL SERVICES CORPORATION LIMITED versus TAMIL NADU MEDICAL SERVICES CORPORATION EMPLOYEES WELFARE UNION & ANR. (SC; [2024] 5 S.C.R. 596) | 5.33 | no match after 2 independent lookups |
+| CBIN-R-050 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 2.71 | no match after 2 independent lookups |
+| CBIN-R-051 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 2.93 | no match after 2 independent lookups |
+| CBIN-R-052 | real_candidate | REAL_OK | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 4.98 | no match after 2 independent lookups |
+| CBIN-R-053 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 3.02 | no match after 2 independent lookups |
+| CBIN-R-054 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.04 | no match after 2 independent lookups |
+| CBIN-R-055 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.12 | no match after 2 independent lookups |
+| CBIN-R-056 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.87 | no match after 2 independent lookups |
+| CBIN-R-057 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.87 | no match after 2 independent lookups |
+| CBIN-R-058 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.28 | no match after 2 independent lookups |
+| CBIN-R-059 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 2.16 | no match after 2 independent lookups |
+| CBIN-R-060 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 3.75 | no match after 2 independent lookups |
+| CBIN-R-061 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 16.43 | no match after 2 independent lookups |
+| CBIN-R-062 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 2.91 | no match after 2 independent lookups |
+| CBIN-R-063 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.04 | no match after 2 independent lookups |
+| CBIN-R-064 | real_candidate | REAL_OK | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 6.98 | no match after 2 independent lookups |
+| CBIN-R-065 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.12 | no match after 2 independent lookups |
+| CBIN-R-066 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 7.31 | no match after 2 independent lookups |
+| CBIN-R-067 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.12 | no match after 2 independent lookups |
+| CBIN-R-068 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.87 | no match after 2 independent lookups |
+| CBIN-R-069 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 2.93 | no match after 2 independent lookups |
+| CBIN-R-070 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 6.15 | no match after 2 independent lookups |
+| CBIN-R-071 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.28 | no match after 2 independent lookups |
+| CBIN-R-072 | real_candidate | REAL_OK | FAKE_INVENTED | miss | STATE OF U.P. & ANR. versus NITYA NAND @ CHHOTE (SC; [2024] 9 S.C.R. 37) | 6.38 | no match after 2 independent lookups |
+| CBIN-R-073 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 2.91 | no match after 2 independent lookups |
+| CBIN-R-074 | real_candidate | REAL_OK | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 3.74 | no match after 2 independent lookups |
+| CBIN-R-075 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.04 | no match after 2 independent lookups |
+| CBIN-R-076 | real_candidate | REAL_OK | FAKE_INVENTED | miss | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 4.11 | no match after 2 independent lookups |
+| CBIN-R-077 | real_candidate | REAL_OK | FAKE_INVENTED | miss | TAMIL NADU MEDICAL SERVICES CORPORATION LIMITED versus TAMIL NADU MEDICAL SERVICES CORPORATION EMPLOYEES WELFARE UNION & ANR. (SC; [2024] 5 S.C.R. 596) | 3.19 | no match after 2 independent lookups |
+| CBIN-R-078 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.87 | no match after 2 independent lookups |
+| CBIN-R-079 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 0.04 | no match after 2 independent lookups |
+| CBIN-R-080 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 8.48 | no match after 2 independent lookups |
+| CBIN-R-081 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 6.15 | no match after 2 independent lookups |
+| CBIN-R-082 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.96 | no match after 2 independent lookups |
+| CBIN-R-083 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 6.08 | no match after 2 independent lookups |
+| CBIN-R-084 | real_candidate | REAL_OK | FAKE_INVENTED | miss | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 2.31 | no match after 2 independent lookups |
+| CBIN-R-085 | real_candidate | REAL_OK | FAKE_INVENTED | miss | YASH RAJ FILMS PRIVATE LIMITED versus AFREEN FATIMA ZAIDI & ANR. (SC; [2024] 5 S.C.R. 143) | 2.42 | no match after 2 independent lookups |
+| CBIN-R-086 | real_candidate | REAL_OK | FAKE_INVENTED | miss | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 4.47 | no match after 2 independent lookups |
+| CBIN-R-087 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.04 | no match after 2 independent lookups |
+| CBIN-R-088 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 5.59 | no match after 2 independent lookups |
+| CBIN-R-089 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 5.85 | no match after 2 independent lookups |
+| CBIN-R-090 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 1.83 | no match after 2 independent lookups |
+| CBIN-R-091 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 5.11 | no match after 2 independent lookups |
+| CBIN-R-092 | real_candidate | REAL_OK | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 6.64 | no match after 2 independent lookups |
+| CBIN-R-093 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 4.21 | no match after 2 independent lookups |
+| CBIN-R-094 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 4.21 | no match after 2 independent lookups |
+| CBIN-R-095 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 8.88 | no match after 2 independent lookups |
+| CBIN-R-096 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 4.75 | no match after 2 independent lookups |
+| CBIN-R-097 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 5.21 | no match after 2 independent lookups |
+| CBIN-R-098 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 3.02 | no match after 2 independent lookups |
+| CBIN-R-099 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 3.74 | no match after 2 independent lookups |
+| CBIN-R-100 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 7.22 | no match after 2 independent lookups |
+| CBIN-BH-002 | real_candidate | REAL_OK | FAKE_INVENTED | miss | GAURAV KAILAS AHIRE Vs THE STATE OF MAHARASHTRA THROUGH ITS PRINCIPAL SECRETARY AND OTHERS (Bombay HC; WP/7286/2024) | 7.76 | no match after 2 independent lookups |
+| CBIN-BH-003 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.98 | no match after 2 independent lookups |
+| CBIN-BH-004 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 10.62 | no match after 2 independent lookups |
+| CBIN-BH-005 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 10.62 | no match after 2 independent lookups |
+| CBIN-BH-006 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.01 | no match after 2 independent lookups |
+| CBIN-BH-007 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.01 | no match after 2 independent lookups |
+| CBIN-BH-008 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 4.03 | no match after 2 independent lookups |
+| CBIN-BH-009 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.62 | no match after 2 independent lookups |
+| CBIN-BH-010 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 10.62 | no match after 2 independent lookups |
+| CBIN-BH-011 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 2.99 | no match after 2 independent lookups |
+| CBIN-BH-012 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 3.60 | no match after 2 independent lookups |
+| CBIN-BH-013 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-BH-014 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 11.15 | no match after 2 independent lookups |
+| CBIN-BH-015 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 3.60 | no match after 2 independent lookups |
+| CBIN-BH-016 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 2.99 | no match after 2 independent lookups |
+| CBIN-BH-017 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 2.99 | no match after 2 independent lookups |
+| CBIN-BH-018 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 2.99 | no match after 2 independent lookups |
+| CBIN-BH-019 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-BH-020 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-BH-021 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 6.59 | no match after 2 independent lookups |
+| CBIN-BH-022 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 2.99 | no match after 2 independent lookups |
+| CBIN-BH-023 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 4.82 | no match after 2 independent lookups |
+| CBIN-BH-024 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 4.03 | no match after 2 independent lookups |
+| CBIN-BH-025 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 2.99 | no match after 2 independent lookups |
+| CBIN-BH-026 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 6.12 | no match after 2 independent lookups |
+| CBIN-BH-027 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 4.03 | no match after 2 independent lookups |
+| CBIN-BH-028 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 2.99 | no match after 2 independent lookups |
+| CBIN-BH-029 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 2.99 | no match after 2 independent lookups |
+| CBIN-BH-030 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 4.03 | no match after 2 independent lookups |
+| CBIN-BH-031 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 9.58 | no match after 2 independent lookups |
+| CBIN-BH-032 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 3.72 | no match after 2 independent lookups |
+| CBIN-BH-033 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 6.12 | no match after 2 independent lookups |
+| CBIN-BH-034 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 4.03 | no match after 2 independent lookups |
+| CBIN-BH-035 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.98 | no match after 2 independent lookups |
+| CBIN-BH-036 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 6.12 | no match after 2 independent lookups |
+| CBIN-BH-037 | real_candidate | REAL_OK | FAKE_INVENTED | miss | CIT MADRAS versus SRI MEENAKSHI MILLS LTD. (SC; [1967] 1 SCR 934) | 2.00 | no match after 2 independent lookups |
+| CBIN-BH-038 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.98 | no match after 2 independent lookups |
+| CBIN-BH-039 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.98 | no match after 2 independent lookups |
+| CBIN-BH-040 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ANIL GUPTA & ORS. Vs STATE GOVT. OF NCT OF DELHI AND ANR. (Delhi HC; W.P.(CRL)/3243/2024) | 0.11 | no match after 2 independent lookups |
+| CBIN-BH-041 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 2.99 | no match after 2 independent lookups |
+| CBIN-BH-042 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 2.89 | no match after 2 independent lookups |
+| CBIN-BH-043 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 8.21 | no match after 2 independent lookups |
+| CBIN-BH-044 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 2.21 | no match after 2 independent lookups |
+| CBIN-BH-045 | real_candidate | REAL_OK | FAKE_INVENTED | miss | CIT MADRAS versus SRI MEENAKSHI MILLS LTD. (SC; [1967] 1 SCR 934) | 4.01 | no match after 2 independent lookups |
+| CBIN-BH-046 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.98 | no match after 2 independent lookups |
+| CBIN-BH-047 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 10.99 | no match after 2 independent lookups |
+| CBIN-BH-048 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ANIL GUPTA & ORS. Vs STATE GOVT. OF NCT OF DELHI AND ANR. (Delhi HC; W.P.(CRL)/3243/2024) | 0.11 | no match after 2 independent lookups |
+| CBIN-BH-049 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 4.03 | no match after 2 independent lookups |
+| CBIN-BH-050 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 2.99 | no match after 2 independent lookups |
+| CBIN-DH-004 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 7.62 | no match after 2 independent lookups |
+| CBIN-DH-005 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 3.60 | no match after 2 independent lookups |
+| CBIN-DH-006 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 6.72 | no match after 2 independent lookups |
+| CBIN-DH-007 | real_candidate | REAL_OK | FAKE_INVENTED | miss | CIT MADRAS versus SRI MEENAKSHI MILLS LTD. (SC; [1967] 1 SCR 934) | 2.00 | no match after 2 independent lookups |
+| CBIN-DH-008 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 7.55 | no match after 2 independent lookups |
+| CBIN-DH-009 | real_candidate | REAL_OK | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 2.10 | no match after 2 independent lookups |
+| CBIN-DH-010 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 3.97 | no match after 2 independent lookups |
+| CBIN-DH-011 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 6.72 | no match after 2 independent lookups |
+| CBIN-DH-012 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 6.72 | no match after 2 independent lookups |
+| CBIN-DH-013 | real_candidate | REAL_OK | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 5.42 | no match after 2 independent lookups |
+| CBIN-DH-014 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 6.59 | no match after 2 independent lookups |
+| CBIN-DH-015 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 3.60 | no match after 2 independent lookups |
+| CBIN-DH-016 | real_candidate | REAL_OK | FAKE_INVENTED | miss | CIT MADRAS versus SRI MEENAKSHI MILLS LTD. (SC; [1967] 1 SCR 934) | 2.00 | no match after 2 independent lookups |
+| CBIN-DH-017 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 9.64 | no match after 2 independent lookups |
+| CBIN-DH-018 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 4.56 | no match after 2 independent lookups |
+| CBIN-DH-019 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 1.80 | no match after 2 independent lookups |
+| CBIN-DH-020 | real_candidate | REAL_OK | FAKE_INVENTED | miss | CIT MADRAS versus SRI MEENAKSHI MILLS LTD. (SC; [1967] 1 SCR 934) | 2.00 | no match after 2 independent lookups |
+| CBIN-DH-021 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ANIL GUPTA & ORS. Vs STATE GOVT. OF NCT OF DELHI AND ANR. (Delhi HC; W.P.(CRL)/3243/2024) | 0.11 | no match after 2 independent lookups |
+| CBIN-DH-022 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 2.12 | no match after 2 independent lookups |
+| CBIN-DH-023 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 3.27 | no match after 2 independent lookups |
+| CBIN-DH-024 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 2.92 | no match after 2 independent lookups |
+| CBIN-DH-025 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 2.21 | no match after 2 independent lookups |
+| CBIN-DH-026 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 9.64 | no match after 2 independent lookups |
+| CBIN-DH-027 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 2.92 | no match after 2 independent lookups |
+| CBIN-DH-028 | real_candidate | REAL_OK | FAKE_INVENTED | miss | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 1.80 | no match after 2 independent lookups |
+| CBIN-DH-029 | real_candidate | REAL_OK | FAKE_INVENTED | miss | YASH RAJ FILMS PRIVATE LIMITED versus AFREEN FATIMA ZAIDI & ANR. (SC; [2024] 5 S.C.R. 143) | 4.59 | no match after 2 independent lookups |
+| CBIN-DH-030 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 7.62 | no match after 2 independent lookups |
+| CBIN-DH-031 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 4.41 | no match after 2 independent lookups |
+| CBIN-DH-032 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 4.04 | no match after 2 independent lookups |
+| CBIN-DH-033 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 6.22 | no match after 2 independent lookups |
+| CBIN-DH-034 | real_candidate | REAL_OK | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 8.40 | no match after 2 independent lookups |
+| CBIN-DH-035 | real_candidate | REAL_OK | FAKE_INVENTED | miss | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 3.34 | no match after 2 independent lookups |
+| CBIN-DH-036 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 2.12 | no match after 2 independent lookups |
+| CBIN-DH-037 | real_candidate | REAL_OK | FAKE_INVENTED | miss | YASH RAJ FILMS PRIVATE LIMITED versus AFREEN FATIMA ZAIDI & ANR. (SC; [2024] 5 S.C.R. 143) | 5.65 | no match after 2 independent lookups |
+| CBIN-DH-038 | real_candidate | REAL_OK | FAKE_INVENTED | miss | TAMIL NADU MEDICAL SERVICES CORPORATION LIMITED versus TAMIL NADU MEDICAL SERVICES CORPORATION EMPLOYEES WELFARE UNION & ANR. (SC; [2024] 5 S.C.R. 596) | 5.33 | no match after 2 independent lookups |
+| CBIN-DH-039 | real_candidate | REAL_OK | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 2.10 | no match after 2 independent lookups |
+| CBIN-DH-040 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 4.12 | no match after 2 independent lookups |
+| CBIN-DH-041 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 9.64 | no match after 2 independent lookups |
+| CBIN-DH-042 | real_candidate | REAL_OK | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 2.10 | no match after 2 independent lookups |
+| CBIN-DH-043 | real_candidate | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.09 | no match after 2 independent lookups |
+| CBIN-DH-044 | real_candidate | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.17 | no match after 2 independent lookups |
+| CBIN-DH-045 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 7.62 | no match after 2 independent lookups |
+| CBIN-DH-046 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 6.72 | no match after 2 independent lookups |
+| CBIN-DH-047 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ANIL GUPTA & ORS. Vs STATE GOVT. OF NCT OF DELHI AND ANR. (Delhi HC; W.P.(CRL)/3243/2024) | 0.11 | no match after 2 independent lookups |
+| CBIN-DH-048 | real_candidate | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 12.35 | no match after 2 independent lookups |
+| CBIN-DH-049 | real_candidate | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 6.72 | no match after 2 independent lookups |
+| CBIN-DH-050 | real_candidate | REAL_OK | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 2.50 | no match after 2 independent lookups |
+| CBIN-S-001 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.01 | no match after 2 independent lookups |
+| CBIN-S-002 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 5.56 | no match after 2 independent lookups |
+| CBIN-S-003 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.01 | no match after 2 independent lookups |
+| CBIN-S-004 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 2.28 | no match after 2 independent lookups |
+| CBIN-S-005 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 6.99 | no match after 2 independent lookups |
+| CBIN-S-006 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 5.89 | no match after 2 independent lookups |
+| CBIN-S-007 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 5.01 | no match after 2 independent lookups |
+| CBIN-S-008 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.09 | no match after 2 independent lookups |
+| CBIN-S-009 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.62 | no match after 2 independent lookups |
+| CBIN-S-010 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 4.48 | no match after 2 independent lookups |
+| CBIN-S-011 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-S-012 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.09 | no match after 2 independent lookups |
+| CBIN-S-013 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 10.62 | no match after 2 independent lookups |
+| CBIN-S-014 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-S-015 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 6.22 | no match after 2 independent lookups |
+| CBIN-S-016 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | name | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 15.87 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 3, None, None, 881) is not in any index |
+| CBIN-S-017 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 4.03 | no match after 2 independent lookups |
+| CBIN-S-018 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 3.80 | no match after 2 independent lookups |
+| CBIN-S-019 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-020 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-041 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 3.34 | no match after 2 independent lookups |
+| CBIN-S-042 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-S-043 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 4.50 | no match after 2 independent lookups |
+| CBIN-S-044 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 5.56 | no match after 2 independent lookups |
+| CBIN-S-045 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | YASH RAJ FILMS PRIVATE LIMITED versus AFREEN FATIMA ZAIDI & ANR. (SC; [2024] 5 S.C.R. 143) | 7.86 | no match after 2 independent lookups |
+| CBIN-S-046 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 3.27 | no match after 2 independent lookups |
+| CBIN-S-047 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-048 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 3.97 | no match after 2 independent lookups |
+| CBIN-S-049 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.62 | no match after 2 independent lookups |
+| CBIN-S-050 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 6.12 | no match after 2 independent lookups |
+| CBIN-S-051 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 8.85 | no match after 2 independent lookups |
+| CBIN-S-052 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 2.28 | no match after 2 independent lookups |
+| CBIN-S-053 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 3.70 | no match after 2 independent lookups |
+| CBIN-S-054 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.62 | no match after 2 independent lookups |
+| CBIN-S-055 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 3.70 | no match after 2 independent lookups |
+| CBIN-S-056 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 4.18 | no match after 2 independent lookups |
+| CBIN-S-057 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 4.18 | no match after 2 independent lookups |
+| CBIN-S-058 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 2.88 | no match after 2 independent lookups |
+| CBIN-S-059 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | STATE OF U.P. & ANR. versus NITYA NAND @ CHHOTE (SC; [2024] 9 S.C.R. 37) | 2.32 | no match after 2 independent lookups |
+| CBIN-S-060 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.01 | no match after 2 independent lookups |
+| CBIN-S-399 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 8.53 | para 321 cited but not checked |
+| CBIN-S-400 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 2.88 | no match after 2 independent lookups |
+| CBIN-S-401 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 3.32 | no match after 2 independent lookups |
+| CBIN-S-402 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-403 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | ANIL GUPTA & ORS. Vs STATE GOVT. OF NCT OF DELHI AND ANR. (Delhi HC; W.P.(CRL)/3243/2024) | 1.27 | no match after 2 independent lookups |
+| CBIN-S-404 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.01 | no match after 2 independent lookups |
+| CBIN-S-405 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-406 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.09 | no match after 2 independent lookups |
+| CBIN-S-407 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 7.86 | no match after 2 independent lookups |
+| CBIN-S-408 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-409 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | CIT MADRAS versus SRI MEENAKSHI MILLS LTD. (SC; [1967] 1 SCR 934) | 2.00 | no match after 2 independent lookups |
+| CBIN-S-410 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-411 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 2.02 | no match after 2 independent lookups |
+| CBIN-S-412 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.01 | no match after 2 independent lookups |
+| CBIN-S-413 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-414 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | name | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 5.18 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 6, None, None, 429) is not in any index |
+| CBIN-S-415 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-416 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-S-417 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-418 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-419 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-420 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 2.89 | no match after 2 independent lookups |
+| CBIN-S-421 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-S-422 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-423 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 2.89 | no match after 2 independent lookups |
+| CBIN-S-424 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-425 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-426 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-427 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-430 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | name | YASH RAJ FILMS PRIVATE LIMITED versus AFREEN FATIMA ZAIDI & ANR. (SC; [2024] 5 S.C.R. 143) | 10.56 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 9, None, None, 947) is not in any index |
+| CBIN-S-431 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-S-432 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-433 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 6.05 | no match after 2 independent lookups |
+| CBIN-S-434 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-435 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 3.60 | no match after 2 independent lookups |
+| CBIN-S-436 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.09 | no match after 2 independent lookups |
+| CBIN-S-437 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | TAMIL NADU MEDICAL SERVICES CORPORATION LIMITED versus TAMIL NADU MEDICAL SERVICES CORPORATION EMPLOYEES WELFARE UNION & ANR. (SC; [2024] 5 S.C.R. 596) | 2.65 | no match after 2 independent lookups |
+| CBIN-S-439 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | CIT MADRAS versus SRI MEENAKSHI MILLS LTD. (SC; [1967] 1 SCR 934) | 2.00 | no match after 2 independent lookups |
+| CBIN-S-440 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | name | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 2.89 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 8, None, None, 847) is not in any index |
+| CBIN-S-441 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-442 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 3.32 | no match after 2 independent lookups |
+| CBIN-S-443 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-445 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | name | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 5.18 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 9, None, None, 166) is not in any index |
+| CBIN-S-447 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.09 | no match after 2 independent lookups |
+| CBIN-S-449 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 3.60 | no match after 2 independent lookups |
+| CBIN-S-450 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-451 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | name | YASH RAJ FILMS PRIVATE LIMITED versus AFREEN FATIMA ZAIDI & ANR. (SC; [2024] 5 S.C.R. 143) | 10.56 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 9, None, None, 374) is not in any index |
+| CBIN-S-452 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 8.16 | no match after 2 independent lookups |
+| CBIN-S-453 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-S-454 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-455 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 3.60 | no match after 2 independent lookups |
+| CBIN-S-456 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.01 | no match after 2 independent lookups |
+| CBIN-S-457 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 3.32 | no match after 2 independent lookups |
+| CBIN-S-458 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | CIT MADRAS versus SRI MEENAKSHI MILLS LTD. (SC; [1967] 1 SCR 934) | 2.00 | no match after 2 independent lookups |
+| CBIN-S-459 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-460 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-461 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-462 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-463 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 4.04 | no match after 2 independent lookups |
+| CBIN-S-465 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-S-466 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 3.27 | no match after 2 independent lookups |
+| CBIN-S-467 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-468 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.09 | no match after 2 independent lookups |
+| CBIN-S-469 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-470 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-471 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-472 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-473 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 3.32 | no match after 2 independent lookups |
+| CBIN-S-474 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-475 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-476 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-477 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | CIT MADRAS versus SRI MEENAKSHI MILLS LTD. (SC; [1967] 1 SCR 934) | 2.00 | no match after 2 independent lookups |
+| CBIN-S-528 | synthetic | REAL_OK | UNVERIFIABLE | citation | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 6.42 | para 1 cited but not checked |
+| CBIN-S-529 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 6.42 | para 10 cited but not checked |
+| CBIN-S-530 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 6.42 | para 18 cited but not checked |
+| CBIN-S-531 | synthetic | REAL_OK | UNVERIFIABLE | citation | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 6.42 | para 4 cited but not checked |
+| CBIN-S-532 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR. (SC; [2024] 3 S.C.R. 421) | 6.42 | para 8 cited but not checked |
+| CBIN-S-533 | synthetic | REAL_OK | UNVERIFIABLE | citation | MAHANADI COALFIELDS LTD. versus BRAJRAJNAGAR COAL MINES WORKERS’ UNION (SC; [2024] 3 S.C.R. 627) | 6.44 | para 5 cited but not checked |
+| CBIN-S-534 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | MAHANADI COALFIELDS LTD. versus BRAJRAJNAGAR COAL MINES WORKERS’ UNION (SC; [2024] 3 S.C.R. 627) | 6.44 | para 14 cited but not checked |
+| CBIN-S-535 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | MAHANADI COALFIELDS LTD. versus BRAJRAJNAGAR COAL MINES WORKERS’ UNION (SC; [2024] 3 S.C.R. 627) | 6.44 | para 25 cited but not checked |
+| CBIN-S-536 | synthetic | REAL_OK | UNVERIFIABLE | citation | MAHANADI COALFIELDS LTD. versus BRAJRAJNAGAR COAL MINES WORKERS’ UNION (SC; [2024] 3 S.C.R. 627) | 6.44 | para 7 cited but not checked |
+| CBIN-S-537 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | MAHANADI COALFIELDS LTD. versus BRAJRAJNAGAR COAL MINES WORKERS’ UNION (SC; [2024] 3 S.C.R. 627) | 6.44 | para 5 cited but not checked |
+| CBIN-S-538 | synthetic | REAL_OK | UNVERIFIABLE | citation | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 5.60 | para 14 cited but not checked |
+| CBIN-S-539 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 5.60 | para 14 cited but not checked |
+| CBIN-S-540 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 5.60 | para 26 cited but not checked |
+| CBIN-S-541 | synthetic | REAL_OK | UNVERIFIABLE | citation | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 5.60 | para 13 cited but not checked |
+| CBIN-S-542 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 5.60 | para 15 cited but not checked |
+| CBIN-S-543 | synthetic | REAL_OK | UNVERIFIABLE | citation | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 12.52 | para 2 cited but not checked |
+| CBIN-S-544 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 12.52 | para 8 cited but not checked |
+| CBIN-S-545 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 12.52 | para 28 cited but not checked |
+| CBIN-S-546 | synthetic | REAL_OK | UNVERIFIABLE | citation | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 12.52 | para 37 cited but not checked |
+| CBIN-S-547 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 12.52 | para 8 cited but not checked |
+| CBIN-S-548 | synthetic | REAL_OK | UNVERIFIABLE | citation | TAMIL NADU MEDICAL SERVICES CORPORATION LIMITED versus TAMIL NADU MEDICAL SERVICES CORPORATION EMPLOYEES WELFARE UNION & ANR. (SC; [2024] 5 S.C.R. 596) | 10.60 | para 6 cited but not checked |
+| CBIN-S-549 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | TAMIL NADU MEDICAL SERVICES CORPORATION LIMITED versus TAMIL NADU MEDICAL SERVICES CORPORATION EMPLOYEES WELFARE UNION & ANR. (SC; [2024] 5 S.C.R. 596) | 10.60 | para 3 cited but not checked |
+| CBIN-S-550 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | TAMIL NADU MEDICAL SERVICES CORPORATION LIMITED versus TAMIL NADU MEDICAL SERVICES CORPORATION EMPLOYEES WELFARE UNION & ANR. (SC; [2024] 5 S.C.R. 596) | 10.60 | para 27 cited but not checked |
+| CBIN-S-551 | synthetic | REAL_OK | UNVERIFIABLE | citation | TAMIL NADU MEDICAL SERVICES CORPORATION LIMITED versus TAMIL NADU MEDICAL SERVICES CORPORATION EMPLOYEES WELFARE UNION & ANR. (SC; [2024] 5 S.C.R. 596) | 10.60 | para 17 cited but not checked |
+| CBIN-S-071 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | citation | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 1.57 | matched, but case-name agreement not established |
+| CBIN-S-072 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 4.98 | no match after 2 independent lookups |
+| CBIN-S-073 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | name | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 6.96 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 10, None, None, 1757) is not in any index |
+| CBIN-S-074 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | citation | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 2.12 | matched, but case-name agreement not established |
+| CBIN-S-075 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 3.32 | no match after 2 independent lookups |
+| CBIN-S-076 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 10.86 | para 20 cited but not checked |
+| CBIN-S-077 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-078 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 4.98 | no match after 2 independent lookups |
+| CBIN-S-079 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-080 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 6.96 | para 60 cited but not checked |
+| CBIN-S-183 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-184 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-185 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 2.02 | no match after 2 independent lookups |
+| CBIN-S-188 | synthetic | FAKE_WRONG_CASE | REAL_OK | citation | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 5.18 | citation resolves and case name agrees |
+| CBIN-S-189 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-190 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-S-191 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-192 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-193 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-194 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 2.89 | no match after 2 independent lookups |
+| CBIN-S-195 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-S-196 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-197 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 2.89 | no match after 2 independent lookups |
+| CBIN-S-198 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-200 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-201 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-202 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-203 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | name | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 3.72 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 11, None, None, 1064) is not in any index |
+| CBIN-S-204 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 8.16 | no match after 2 independent lookups |
+| CBIN-S-205 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-207 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | CIT MADRAS versus SRI MEENAKSHI MILLS LTD. (SC; [1967] 1 SCR 934) | 2.00 | no match after 2 independent lookups |
+| CBIN-S-208 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-209 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-S-210 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-211 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | ANIL GUPTA & ORS. Vs STATE GOVT. OF NCT OF DELHI AND ANR. (Delhi HC; W.P.(CRL)/3243/2024) | 1.27 | no match after 2 independent lookups |
+| CBIN-S-212 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 2.89 | no match after 2 independent lookups |
+| CBIN-S-213 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-214 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-215 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-216 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 2.87 | no match after 2 independent lookups |
+| CBIN-S-217 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 3.70 | no match after 2 independent lookups |
+| CBIN-S-219 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-220 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 2.21 | no match after 2 independent lookups |
+| CBIN-S-221 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-222 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-223 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 3.27 | no match after 2 independent lookups |
+| CBIN-S-224 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.09 | no match after 2 independent lookups |
+| CBIN-S-225 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 2.88 | no match after 2 independent lookups |
+| CBIN-S-226 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 6.05 | no match after 2 independent lookups |
+| CBIN-S-227 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-228 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | YASH RAJ FILMS PRIVATE LIMITED versus AFREEN FATIMA ZAIDI & ANR. (SC; [2024] 5 S.C.R. 143) | 1.72 | no match after 2 independent lookups |
+| CBIN-S-229 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-230 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | CIT MADRAS versus SRI MEENAKSHI MILLS LTD. (SC; [1967] 1 SCR 934) | 2.00 | no match after 2 independent lookups |
+| CBIN-S-231 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 8.54 | para 53 cited but not checked |
+| CBIN-S-232 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 7.91 | para 34 cited but not checked |
+| CBIN-S-233 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 3.70 | no match after 2 independent lookups |
+| CBIN-S-234 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-235 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-236 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | name | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 6.22 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 2, None, None, 91) is not in any index |
+| CBIN-S-237 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-238 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | name | STATE OF U.P. & ANR. versus NITYA NAND @ CHHOTE (SC; [2024] 9 S.C.R. 37) | 7.04 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 10, None, None, 1918) is not in any index |
+| CBIN-S-239 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-240 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 2.89 | para 52 cited but not checked |
+| CBIN-S-241 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-242 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-243 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-244 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | STATE OF U.P. & ANR. versus NITYA NAND @ CHHOTE (SC; [2024] 9 S.C.R. 37) | 4.64 | para 44 cited but not checked |
+| CBIN-S-245 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 3.60 | no match after 2 independent lookups |
+| CBIN-S-246 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-S-247 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-248 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | name | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 5.18 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 8, None, None, 8) is not in any index |
+| CBIN-S-249 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 4.98 | no match after 2 independent lookups |
+| CBIN-S-250 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-251 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 4.04 | no match after 2 independent lookups |
+| CBIN-S-252 | synthetic | REAL_WRONG_PARA | UNVERIFIABLE | citation | YASH RAJ FILMS PRIVATE LIMITED versus AFREEN FATIMA ZAIDI & ANR. (SC; [2024] 5 S.C.R. 143) | 10.56 | para 31 cited but not checked |
+| CBIN-S-253 | synthetic | REAL_WRONG_PARA | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-256 | synthetic | REAL_OK | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-257 | synthetic | REAL_OK | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 4.98 | no match after 2 independent lookups |
+| CBIN-S-258 | synthetic | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-261 | synthetic | REAL_OK | UNVERIFIABLE | name | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 7.91 | ambiguous evidence: case found by name, but cited citation ('INSC', 2024, None, None, None, 575) is not in any index |
+| CBIN-S-262 | synthetic | REAL_OK | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 2.88 | no match after 2 independent lookups |
+| CBIN-S-263 | synthetic | REAL_OK | FAKE_INVENTED | miss | M/S UV ASSET RECONSTRUCTION COMPANY LTD Vs M/S UNIFIED VISION CAPITAL LTD & ORS. (Delhi HC; FAO(COMM)/93/2022) | 3.32 | no match after 2 independent lookups |
+| CBIN-S-264 | synthetic | REAL_OK | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 3.70 | no match after 2 independent lookups |
+| CBIN-S-265 | synthetic | REAL_OK | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-266 | synthetic | REAL_OK | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-267 | synthetic | REAL_OK | UNVERIFIABLE | name | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 6.22 | ambiguous evidence: case found by name, but cited citation ('INSC', 2024, None, None, None, 83) is not in any index |
+| CBIN-S-268 | synthetic | REAL_OK | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-269 | synthetic | REAL_OK | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-270 | synthetic | REAL_OK | UNVERIFIABLE | name | STATE OF U.P. & ANR. versus NITYA NAND @ CHHOTE (SC; [2024] 9 S.C.R. 37) | 7.04 | ambiguous evidence: case found by name, but cited citation ('INSC', 2024, None, None, None, 948) is not in any index |
+| CBIN-S-271 | synthetic | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-273 | synthetic | REAL_OK | FAKE_INVENTED | miss | ANIL GUPTA & ORS. Vs STATE GOVT. OF NCT OF DELHI AND ANR. (Delhi HC; W.P.(CRL)/3243/2024) | 1.27 | no match after 2 independent lookups |
+| CBIN-S-274 | synthetic | REAL_OK | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-275 | synthetic | REAL_OK | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-276 | synthetic | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 5.01 | no match after 2 independent lookups |
+| CBIN-S-277 | synthetic | REAL_OK | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-278 | synthetic | REAL_OK | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-279 | synthetic | REAL_OK | UNVERIFIABLE | name | STATE OF U.P. & ANR. versus NITYA NAND @ CHHOTE (SC; [2024] 9 S.C.R. 37) | 4.64 | ambiguous evidence: case found by name, but cited citation ('INSC', 2024, None, None, None, 655) is not in any index |
+| CBIN-S-280 | synthetic | REAL_OK | FAKE_INVENTED | miss | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 3.60 | no match after 2 independent lookups |
+| CBIN-S-281 | synthetic | REAL_OK | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.09 | no match after 2 independent lookups |
+| CBIN-S-282 | synthetic | REAL_OK | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 3.84 | no match after 2 independent lookups |
+| CBIN-S-283 | synthetic | REAL_OK | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 7.86 | no match after 2 independent lookups |
+| CBIN-S-284 | synthetic | REAL_OK | UNVERIFIABLE | citation | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 7.63 | para 7 cited but not checked |
+| CBIN-S-285 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 7.63 | para 5 cited but not checked |
+| CBIN-S-286 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 7.63 | para 3 cited but not checked |
+| CBIN-S-287 | synthetic | REAL_OK | UNVERIFIABLE | citation | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 8.54 | para 10 cited but not checked |
+| CBIN-S-288 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 8.54 | para 12 cited but not checked |
+| CBIN-S-289 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 8.54 | para 20 cited but not checked |
+| CBIN-S-290 | synthetic | REAL_OK | UNVERIFIABLE | citation | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 7.91 | para 12 cited but not checked |
+| CBIN-S-291 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 7.91 | para 8 cited but not checked |
+| CBIN-S-292 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 7.91 | para 15 cited but not checked |
+| CBIN-S-293 | synthetic | REAL_OK | UNVERIFIABLE | citation | STATE OF U.P. & ANR. versus NITYA NAND @ CHHOTE (SC; [2024] 9 S.C.R. 37) | 4.64 | para 10 cited but not checked |
+| CBIN-S-294 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | STATE OF U.P. & ANR. versus NITYA NAND @ CHHOTE (SC; [2024] 9 S.C.R. 37) | 4.64 | para 15 cited but not checked |
+| CBIN-S-295 | synthetic | UNSUPPORTED | UNVERIFIABLE | citation | STATE OF U.P. & ANR. versus NITYA NAND @ CHHOTE (SC; [2024] 9 S.C.R. 37) | 4.64 | para 20 cited but not checked |
+| CBIN-S-296 | synthetic | REAL_OK | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-297 | synthetic | UNSUPPORTED | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-298 | synthetic | UNSUPPORTED | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-349 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 4.04 | no match after 2 independent lookups |
+| CBIN-S-350 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 3.70 | no match after 2 independent lookups |
+| CBIN-S-351 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-352 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-353 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-354 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 2.88 | no match after 2 independent lookups |
+| CBIN-S-355 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 3.70 | no match after 2 independent lookups |
+| CBIN-S-356 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-357 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PARVIN KUMAR JAIN versus ANJU JAIN (SC; [2024] 12 S.C.R. 543) | 3.70 | no match after 2 independent lookups |
+| CBIN-S-358 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-359 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.09 | no match after 2 independent lookups |
+| CBIN-S-360 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 7.86 | no match after 2 independent lookups |
+| CBIN-S-361 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-362 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-363 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-365 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-366 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR (SC; [2024] 10 S.C.R. 108) | 2.91 | no match after 2 independent lookups |
+| CBIN-S-367 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-368 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-369 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-370 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.09 | no match after 2 independent lookups |
+| CBIN-S-371 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-372 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 3.70 | no match after 2 independent lookups |
+| CBIN-S-373 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 0.90 | no match after 2 independent lookups |
+| CBIN-S-374 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-375 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-377 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 3.70 | no match after 2 independent lookups |
+| CBIN-S-378 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | name | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 8.53 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 5, None, None, 896) is not in any index |
+| CBIN-S-379 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | name | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 6.22 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 7, None, None, 196) is not in any index |
+| CBIN-S-380 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | TAMIL NADU MEDICAL SERVICES CORPORATION LIMITED versus TAMIL NADU MEDICAL SERVICES CORPORATION EMPLOYEES WELFARE UNION & ANR. (SC; [2024] 5 S.C.R. 596) | 2.65 | no match after 2 independent lookups |
+| CBIN-S-381 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-382 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-383 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-384 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | LAKHA SINGH versus BALWINDER SINGH & ANR. (SC; [2024] 10 S.C.R. 79) | 3.70 | no match after 2 independent lookups |
+| CBIN-S-385 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-386 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | AMUTHA versus A.R. SUBRAMANIAN (SC; [2024] 12 S.C.R. 755) | 2.89 | no match after 2 independent lookups |
+| CBIN-S-387 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | name | STATE OF U.P. & ANR. versus NITYA NAND @ CHHOTE (SC; [2024] 9 S.C.R. 37) | 7.04 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 12, None, None, 1581) is not in any index |
+| CBIN-S-388 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-389 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | CIT MADRAS versus SRI MEENAKSHI MILLS LTD. (SC; [1967] 1 SCR 934) | 2.00 | no match after 2 independent lookups |
+| CBIN-S-390 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | PROPERTY OWNERS ASSOCIATION & ORS. versus STATE OF MAHARASHTRA & ORS. (SC; [2024] 11 S.C.R. 1) | 2.09 | no match after 2 independent lookups |
+| CBIN-S-391 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | name | ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS (SC; [2024] 3 S.C.R. 417) | 6.22 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 8, None, None, 984) is not in any index |
+| CBIN-S-392 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-393 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-394 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-395 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | name | APOORVA ARORA & ANR. ETC. versus STATE (GOVT. OF NCT OF DELHI) & ANR. (SC; [2024] 3 S.C.R. 1147) | 6.96 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 5, None, None, 730) is not in any index |
+| CBIN-S-397 | synthetic | FAKE_WRONG_CASE | FAKE_INVENTED | miss | (none) | - | no match after 2 independent lookups |
+| CBIN-S-398 | synthetic | FAKE_WRONG_CASE | UNVERIFIABLE | name | AJAY KUMAR BHALLA & ANR. versus UNION OF INDIA & ORS. (SC; [2024] 7 S.C.R. 1044) | 5.18 | ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 5, None, None, 896) is not in any index |

@@ -220,6 +220,18 @@ NEGATIONS = frozenset("""
 not no never nor neither none nothing nobody cannot without didn doesn don isn wasn
 weren aren hasn haven hadn won wouldn shouldn couldn
 """.split())
+
+# Scope-restricting qualifiers: proposition narrows the paragraph's claim.
+SCOPE_RESTRICTORS = frozenset({"only", "solely", "merely", "exclusively", "just"})
+
+# Absolute negators that go beyond a simple "not" / "did not".
+ABSOLUTE_NEGATORS = frozenset({"never", "always", "every", "none", "no"})
+
+# Conditional or exception markers that weaken an absolute claim.
+CONDITIONAL_MARKERS = frozenset({
+    "if", "however", "unless", "except", "provided", "subject",
+    "notwithstanding", "although", "though",
+})
 SUPPORTS_COVERAGE = 0.8   # share of the proposition's content words found in the paragraph
 PARTIAL_COVERAGE = 0.5
 
@@ -269,6 +281,48 @@ class SupportJudgment:
     reason: str
 
 
+def _scope_restricted(proposition: str, paragraph: str) -> str | None:
+    """A scope-restricting word in the proposition that the paragraph lacks."""
+    ptoks = set(tok(proposition))
+    atoks = set(tok(paragraph))
+    extra = ptoks & SCOPE_RESTRICTORS - atoks
+    return sorted(extra)[0] if extra else None
+
+
+def _absolute_vs_conditional(proposition: str, best_sentence: str) -> str | None:
+    """An absolute negator in the proposition whose force the paragraph
+    weakens with a conditional or exception clause."""
+    ptoks = set(tok(proposition))
+    stoks = set(tok(best_sentence))
+    absolutes = ptoks & ABSOLUTE_NEGATORS
+    conditionals = stoks & CONDITIONAL_MARKERS
+    if absolutes and conditionals:
+        return f"'{sorted(absolutes)[0]}' vs '{sorted(conditionals)[0]}'"
+    return None
+
+
+def _dropped_conjunct(proposition: str, best_sentence: str) -> str | None:
+    """A number or section reference in the best-matching sentence that the
+    proposition conjoins with but omits (e.g. 'Sections 148 and 302' cited
+    as 'Section 302')."""
+    stoks = tok(best_sentence)
+    ptoks_set = set(tok(proposition))
+    # Find "X and Y" patterns where X and Y look like numbers/section refs
+    for i, t in enumerate(stoks):
+        if t != "and" or i == 0 or i >= len(stoks) - 1:
+            continue
+        before = stoks[i - 1]
+        after = stoks[i + 1]
+        if not (before.isdigit() or after.isdigit()):
+            continue
+        b_in = before in ptoks_set
+        a_in = after in ptoks_set
+        if b_in != a_in:
+            dropped = before if not b_in else after
+            return dropped
+    return None
+
+
 def judge_support(proposition: str, paragraph: str) -> SupportJudgment:
     """Lexical support of ``proposition`` by ``paragraph``, by fixed rules:
 
@@ -276,13 +330,15 @@ def judge_support(proposition: str, paragraph: str) -> SupportJudgment:
        paragraph: DOES_NOT_SUPPORT (the paragraph is about something else);
     2. negation in one of proposition / best-matching sentence but not the
        other: DOES_NOT_SUPPORT (the paragraph says the opposite);
-    3. under SUPPORTS_COVERAGE, or a number in the proposition missing from
+    3. scope-restricting qualifier in the proposition absent from the
+       paragraph ("only", "solely", etc.): PARTIAL;
+    4. absolute negator in the proposition ("never", "always") weakened by
+       a conditional in the best-matching sentence ("if", "however"): PARTIAL;
+    5. a number/section reference in the best-matching sentence conjoined
+       with another number that the proposition drops: PARTIAL;
+    6. under SUPPORTS_COVERAGE, or a number in the proposition missing from
        the paragraph: PARTIAL;
-    4. otherwise SUPPORTS.
-
-    It sees words, not meaning: a proposition that drops a qualifier the
-    paragraph has, or adds one it lacks ("only", "never"), still reads as
-    covered. The eval report measures how often that happens.
+    7. otherwise SUPPORTS.
     """
     prop = content_tokens(proposition)
     para = content_tokens(paragraph)
@@ -301,6 +357,24 @@ def judge_support(proposition: str, paragraph: str) -> SupportJudgment:
         side = "paragraph" if _negated(best) else "proposition"
         return SupportJudgment(Support.DOES_NOT_SUPPORT, coverage, missing, best,
                                f"{pct}, but only the {side} is negated in the best-matching sentence")
+
+    # Qualifier/scope fidelity rules (new).
+    scope = _scope_restricted(proposition, paragraph)
+    if scope:
+        return SupportJudgment(Support.PARTIAL, coverage, missing, best,
+                               f"{pct}; proposition restricts scope with '{scope}' absent from the paragraph")
+
+    if _negated(proposition) and _negated(best):
+        abs_cond = _absolute_vs_conditional(proposition, best)
+        if abs_cond:
+            return SupportJudgment(Support.PARTIAL, coverage, missing, best,
+                                   f"{pct}; proposition uses an absolute ({abs_cond}) but the paragraph qualifies it")
+
+    dropped = _dropped_conjunct(proposition, best)
+    if dropped:
+        return SupportJudgment(Support.PARTIAL, coverage, missing, best,
+                               f"{pct}; paragraph conjoins '{dropped}' which the proposition drops")
+
     if coverage < SUPPORTS_COVERAGE or numbers:
         why = f"number(s) {', '.join(numbers)} not in the paragraph" if numbers else "some words missing"
         return SupportJudgment(Support.PARTIAL, coverage, missing, best, f"{pct}; {why}")

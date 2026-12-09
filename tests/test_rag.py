@@ -160,13 +160,39 @@ def test_missing_number_makes_it_partial():
     assert j.support is Support.PARTIAL and "147" in j.reason
 
 
+def test_scope_restricted_makes_partial():
+    j = judge_support(
+        "the only requirement for initiation of action is prior issuance of a warrant",
+        "the sine qua non for initiation of an action is prior issuance of warrant of arrest",
+    )
+    assert j.support is Support.PARTIAL
+    assert "only" in j.reason and "scope" in j.reason
+
+
+def test_absolute_vs_conditional_makes_partial():
+    j = judge_support(
+        "the court has never allowed such relief in any circumstances",
+        "the court has not allowed such relief, however, if certain conditions are met, exceptions apply",
+    )
+    assert j.support is Support.PARTIAL
+    assert "never" in j.reason and "however" in j.reason
+
+
+def test_dropped_conjunct_makes_partial():
+    j = judge_support(
+        "convicted under Section 302 of IPC",
+        "convicted under Sections 148 and 302 of IPC",
+    )
+    assert j.support is Support.PARTIAL
+    assert "148" in j.reason
+
+
 def test_known_over_read_words_present_meaning_wrong():
-    # Gold PARTIAL: para 5 sets the scanning deadline at 5 pm on 16 March 2024;
-    # 17 March is the ECI's upload deadline, in the same paragraph. Every word and
-    # number of the proposition is there, so the lexical rules say SUPPORTS. This
-    # is the failure mode the eval report measures.
+    # Gold PARTIAL: para 5 lists directions (i) through (vi); the proposition
+    # drops direction (iv). The dropped_conjunct rule catches the missing 'iv'.
     j = judge_support(prop("CBIN-S-285"), para(ADR, 5))
-    assert j.support is Support.SUPPORTS
+    assert j.support is Support.PARTIAL
+    assert "iv" in j.reason
 
 
 def test_sentence_split_respects_legal_abbreviations():

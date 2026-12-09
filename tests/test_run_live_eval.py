@@ -33,7 +33,7 @@ def write_hc_csv(path):
 
 
 def test_runs_every_item():
-    assert len(OUTCOMES) == 743
+    assert len(OUTCOMES) == 767
     assert {o.item.split for o in OUTCOMES} == set(Split)
 
 
@@ -65,7 +65,7 @@ def test_report_header_states_live_and_paragraph_limits():
         assert heading in REPORT
     for split in Split:
         assert f"### {split.value}" in REPORT
-    assert "| sc_index | sc_index.jsonl | 7 |" in REPORT
+    assert "| sc_index | sc_index.jsonl | 14 |" in REPORT
 
 
 def test_every_disagreement_is_listed_with_top_candidate():
