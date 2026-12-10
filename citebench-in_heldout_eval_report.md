@@ -1,11 +1,12 @@
 # CiteBench-IN held-out evaluation and error analysis
 
-**Internal, not public. Not linked from the README.** This is task 11 of the
-project plan: the held-out evaluation, with an error analysis and a plain
-account of where the verifier fails. It was run on **2026-12-09**, on the
-repo at commit `50b8766`. Every number below comes from that run. Wherever a
-claim rests on my own reading of an item rather than on harness output, the
-text says so.
+This report is in a public repository, so anyone with the link can read it.
+Every held-out number in it is the pre-fix number, and the held-out re-run is
+pending. This is task 11 of the project plan: the held-out evaluation, with an
+error analysis and a plain account of where the verifier fails. It was run on
+**2026-12-09**, on the repo at commit `50b8766`. Every number below comes from
+that run. Wherever a claim rests on my own reading of an item rather than on
+harness output, the text says so.
 
 ## Correction notice (added after the run; held-out re-run pending)
 
