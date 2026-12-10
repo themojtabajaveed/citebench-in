@@ -102,7 +102,9 @@ def test_cli_with_exported_hc_index(tmp_path, capsys):
     hc = tmp_path / "hc_delhi.jsonl"
     export([write_hc_csv(tmp_path / "delhi.csv")], "HC-Delhi", hc)
     out = tmp_path / "live.md"
-    assert main(["--sc", str(FIX / "sc_index.jsonl"), "--hc", str(hc), "--out", str(out)]) == 0
+    # No Bombay index here: the run must be told that is intended.
+    assert main(["--sc", str(FIX / "sc_index.jsonl"), "--hc", str(hc), "--out", str(out),
+                 "--allow-missing-court", "HC-Bombay"]) == 0
     assert f"wrote {out}" in capsys.readouterr().out
     report = out.read_text(encoding="utf-8")
     assert "| hc_delhi | hc_delhi.jsonl | 2 |" in report
@@ -112,7 +114,8 @@ def test_cli_with_exported_hc_index(tmp_path, capsys):
 
 
 def test_cli_stdout_and_bad_index(tmp_path, capsys):
-    assert main(["--sc", str(FIX / "sc_index.jsonl"), "--out", "-"]) == 0
+    assert main(["--sc", str(FIX / "sc_index.jsonl"), "--out", "-",
+                 "--allow-missing-court", "HC-Delhi", "--allow-missing-court", "HC-Bombay"]) == 0
     assert capsys.readouterr().out.startswith("# CiteBench-IN live resolver eval report")
     assert main(["--sc", str(tmp_path / "missing.jsonl"), "--out", "-"]) == 2
     assert "error:" in capsys.readouterr().err

@@ -22,7 +22,8 @@ Cases:
 - the demo's bundled synthetic examples (demo/examples.js);
 - constructed edge cases: every coverage k/n for n <= 20 (percent rounding
   and both thresholds), whitespace that Python and JavaScript disagree on,
-  abbreviations, astral characters, empty inputs.
+  abbreviations, astral characters, empty inputs, and the case-number "No."
+  that is not a negation (with the ambiguous forms that still are).
 
 No network.
 """
@@ -108,6 +109,25 @@ EDGE_CASES = [
      "The order was upheld. The order was upheld."),
     ("stemming", "the courts considered the pending applications",
      "The court considers pending application."),
+    ("case-number No. is not a negation", "the criminal appeal came to be registered",
+     "It was thereafter that Criminal Appeal No. 1348 of 2014 came to be registered."),
+    ("case-number No. without a space", "the petition was registered",
+     "Writ Petition No.4417 of 2019 was registered."),
+    ("undotted No after a word", "the application was listed",
+     "Miscellaneous Application Diary No 11805 of 2024 was listed."),
+    ("No(s). and an absolute no", "no relief is allowed in SLP No(s). 880",
+     "No relief is allowed in SLP No(s). 880 unless the conditions are met."),
+    ("case number beside a real negation", "the respondent No. 1 appeared",
+     "Respondent No. 1 did not appear."),
+    ("sentence-initial No 2 stays a negation", "two witnesses supported the prosecution",
+     "No 2 witnesses supported the prosecution."),
+    ("No. then a sentence stays a negation", "the appeal fails", "No. The appeal fails."),
+    ("Python-only whitespace after No.", "the petition was registered",
+     "Writ Petition No.\x1c55 was registered."),
+    ("non-ASCII letter before No.", "the petition was registered",
+     "The petition\u00e9No.55 was registered."),
+    ("non-ASCII digit after No. stays a negation", "the petition was registered",
+     "Writ Petition No.\u0663 was registered."),
 ]
 
 

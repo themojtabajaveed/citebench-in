@@ -153,12 +153,21 @@ def test_held_out_error_groups_cover_exactly_the_grade_errors():
     "W.P. (C) No. 2002/2002",                   # S-535
     "Writ Petition No.17133/2001",              # S-549
 ])
-def test_h1_case_number_abbreviation_counts_as_negation(fragment):
-    """H1 describes current behaviour: the 'No.' of a case number is read as 'no'.
-    If this fails, the rule changed: re-run the held-out eval and update the report."""
+def test_h1_case_number_abbreviation_is_no_longer_a_negation(fragment):
+    """H1 is fixed: the 'No.' of a case number is no longer read as 'no'. The
+    tokenizer still yields 'no', but the negation rule leaves it out. The report's
+    held-out numbers predate the fix; its correction notice says the re-run is
+    pending the same inputs, and no new held-out number is claimed."""
     assert fragment in REPORT.replace("**", "")   # the report bolds the "No."
     assert "no" in tok(fragment) and "no" in NEGATIONS
-    assert _negated(fragment)
+    assert not _negated(fragment)
+
+
+def test_report_carries_the_h1_correction_notice():
+    notice = " ".join(_section("## Correction notice", "## 1. What was run").split())
+    assert "Disclosed correction, not tuning" in notice
+    assert "no new held-out number is claimed" in notice
+    assert "pending" in notice and "all 24 held-out items cite SCR" in notice
 
 
 def test_q_recorded_quotes_are_the_ones_the_report_says_are_missing_from_the_pdf():

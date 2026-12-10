@@ -7,6 +7,29 @@ repo at commit `50b8766`. Every number below comes from that run. Wherever a
 claim rests on my own reading of an item rather than on harness output, the
 text says so.
 
+## Correction notice (added after the run; held-out re-run pending)
+
+**Disclosed correction, not tuning:** the negation rule no longer reads the
+"No." of case numbers as a negation, which changes the support grade of
+held-out paragraphs that contain case numbers. The fix was written from the
+defect description and the non-held-out fixture judgments, not fitted to
+held-out results.
+
+- **What changed.** Finding H1 (section 3.1) is fixed in `citebench/rag.py`
+  and in its JavaScript port, `demo/entailment.js`. A dotted "No." or "No(s)."
+  followed by a digit, or a capitalised "No" followed by a number after another
+  word, is no longer a negation. Forms that are not clearly a case number stay
+  negations.
+- **Held-out re-run: pending.** It needs the same SC metadata index and
+  judgment-text cache as this run. They are not in the repo, and a run on
+  different inputs would not be comparable. Until the re-run is done, every
+  held-out number below is the original, pre-fix number, and no new held-out
+  number is claimed.
+- **The court guard cannot move held-out results.** It also landed after this
+  run: a miss now counts as a failed lookup only where a loaded index covers the
+  cited court (see section 3.4). But all 24 held-out items cite SCR, a Supreme
+  Court reporter, and the SC index is always loaded.
+
 ## 1. What was run
 
 ### The held-out split

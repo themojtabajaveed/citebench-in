@@ -100,8 +100,18 @@
     return out;
   }
 
+  // _CASE_NUMBER_NO: the "No." of a case or party number ("CRLM No.67668",
+  // "respondent No. 1", "Diary No 11805") is not the word "no".
+  var CASE_NUMBER_NO = new RegExp(
+    "(?<![A-Za-z0-9_])[Nn][Oo](?:\\([Ss]\\))?\\.[" + PY_WS + "]*(?=[0-9])" +
+    "|(?<=[A-Za-z0-9)\\]])[" + PY_WS + "]+N[Oo](?:\\([Ss]\\))?[" + PY_WS + "]+(?=[0-9])", "g");
+
+  function negationTokens(text) {
+    return tok(String(text || "").replace(CASE_NUMBER_NO, " "));
+  }
+
   function negated(text) {
-    return tok(text).some(function (t) { return NEGATIONS.has(t); });
+    return negationTokens(text).some(function (t) { return NEGATIONS.has(t); });
   }
 
   var SENT_BREAK = new RegExp("[.;?!][" + PY_WS + "]+(?=[A-Z(\"“‘'])", "g");
@@ -127,7 +137,7 @@
   }
 
   function absoluteVsConditional(proposition, bestSentence) {
-    var absolutes = intersect(setOf(tok(proposition)), ABSOLUTE_NEGATORS);
+    var absolutes = intersect(setOf(negationTokens(proposition)), ABSOLUTE_NEGATORS);
     var conditionals = intersect(setOf(tok(bestSentence)), CONDITIONAL_MARKERS);
     if (absolutes.size && conditionals.size) {
       return "'" + sorted(absolutes)[0] + "' vs '" + sorted(conditionals)[0] + "'";

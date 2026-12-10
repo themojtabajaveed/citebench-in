@@ -12,6 +12,15 @@ replays evidence already recorded in the CSVs and never queries an index.
     python -m scripts.run_live_eval --sc sc.jsonl --hc hc_delhi.jsonl --hc hc_bombay.jsonl \\
         --out citebench-in_live_eval_report.md
 
+Court coverage. Every index must name at least one known court in its records'
+``court`` field (``citebench.courts``), and every court the items cite must be
+covered by some index. Otherwise the run stops with exit code 2. The resolver
+already labels a miss on an uncovered court UNVERIFIABLE (never FAKE_INVENTED),
+but a run with a court's index missing would quietly measure something else:
+with the Delhi index dropped, 50 real Delhi orders turn UNVERIFIABLE.
+``--allow-missing-court COURT`` (repeatable) runs anyway, and the report then
+lists the uncovered courts in a "Courts with no index" section.
+
 Pure standard library, no network.
 """
 from __future__ import annotations
@@ -23,6 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
+from citebench.courts import court_of
 from citebench.dataset import DEFAULT_DATA_DIR, Item, Split, load_all
 from citebench.labeller import LabelDecision, Labeller, RuleLabeller
 from citebench.labeller import MIN_FAILED_LOOKUPS_FOR_INVENTED
@@ -70,6 +80,17 @@ def run(sc_index: MetadataIndex, hc_indexes: Iterable[MetadataIndex] = (),
     return out
 
 
+def coverage_gaps(outcomes: Iterable[LiveOutcome], indexes: Iterable[MetadataIndex]) -> Counter:
+    """Items per cited court that no index covers (case-name-only items name no court)."""
+    covered = set().union(*(idx.courts for idx in indexes))
+    gaps: Counter = Counter()
+    for o in outcomes:
+        court = court_of(o.result.parsed)
+        if court is not None and court not in covered:
+            gaps[court] += 1
+    return gaps
+
+
 # --- report ------------------------------------------------------------------------
 
 def _record(rec: IndexRecord) -> str:
@@ -102,6 +123,14 @@ def render_report(outcomes: list[LiveOutcome], indexes: list[tuple[str, Metadata
     if len(indexes) < MIN_FAILED_LOOKUPS_FOR_INVENTED:
         L += ["", f"Only {len(indexes)} index given: a miss cannot reach FAKE_INVENTED, so "
                   "every miss is labelled UNVERIFIABLE."]
+    gaps = coverage_gaps(outcomes, [idx for _, idx in indexes])
+    if gaps:
+        L += ["", "## Courts with no index", "",
+              f"{sum(gaps.values())} item(s) cite a court that no index covers. A miss among "
+              "them is labelled UNVERIFIABLE (no index could hold the judgment), never "
+              "FAKE_INVENTED, so the counts below under-report those courts.", "",
+              "| court | items |", "|---|---:|"]
+        L += [f"| {c} | {k} |" for c, k in sorted(gaps.items())]
 
     L += ["", f"Overall: {agree}/{n} agree ({_pct(agree, n)}).", "",
           "## By split", "",
@@ -145,6 +174,9 @@ def main(argv: Iterable[str] | None = None) -> int:
     ap.add_argument("--hc", action="append", default=[], help="High Court index (JSONL); repeatable")
     ap.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR))
     ap.add_argument("--out", default=DEFAULT_REPORT, help="report path ('-' for stdout)")
+    ap.add_argument("--allow-missing-court", action="append", default=[], metavar="COURT",
+                    help="run even though items cite COURT and no index covers it "
+                         "(e.g. HC-Delhi); repeatable")
     args = ap.parse_args(list(argv) if argv is not None else None)
 
     paths = [args.sc, *args.hc]
@@ -153,8 +185,23 @@ def main(argv: Iterable[str] | None = None) -> int:
     except (OSError, ValueError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
-    report = render_report(run(indexes[0], indexes[1:], args.data_dir),
-                           [(Path(p).name, idx) for p, idx in zip(paths, indexes)])
+    for p, idx in zip(paths, indexes):
+        if not idx.courts:
+            labels = ", ".join(sorted(idx.court_labels)) or "none"
+            print(f"error: {p}: no known court in the records' 'court' field (labels: {labels}); "
+                  "its misses could not be told apart from any other court's", file=sys.stderr)
+            return 2
+    outcomes = run(indexes[0], indexes[1:], args.data_dir)
+    gaps = coverage_gaps(outcomes, indexes)
+    refused = {c: k for c, k in gaps.items() if c not in args.allow_missing_court}
+    if refused:
+        listed = ", ".join(f"{c} ({k} items)" for c, k in sorted(refused.items()))
+        print(f"error: items cite a court that no index covers: {listed}. Their misses would "
+              "be labelled UNVERIFIABLE and the eval would under-report them. Load an index "
+              "for the court, or pass --allow-missing-court "
+              f"{' --allow-missing-court '.join(sorted(refused))} to run anyway.", file=sys.stderr)
+        return 2
+    report = render_report(outcomes, [(Path(p).name, idx) for p, idx in zip(paths, indexes)])
     if args.out == "-":
         sys.stdout.write(report)
         return 0

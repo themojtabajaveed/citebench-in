@@ -297,13 +297,13 @@
    "proposition": "this appeal is directed against the order dated 04.04.2023 passed by the High Court of Judicature at Patna dismissing the application for anticipatory bail",
    "paragraph": "This appeal is directed against the order dated 04.04.2023 in CRLM No.67668 of 2022 passed by the High Court of Judicature at Patna whereby and whereunder the application for anticipatory bail filed by the appellant was dismissed",
    "expected": {
-    "support": "DOES_NOT_SUPPORT",
+    "support": "SUPPORTS",
     "coverage": 1.0,
     "missing": [],
     "sentence": "This appeal is directed against the order dated 04.04.2023 in CRLM No.67668 of 2022 passed by the High Court of Judicature at Patna whereby and whereunder the application for anticipatory bail filed by the appellant was dismissed",
-    "reason": "100% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence",
-    "rule": "negation_mismatch",
-    "verdict": "neutral"
+    "reason": "100% of the proposition's content words are in the paragraph",
+    "rule": "supports",
+    "verdict": "entailed"
    }
   },
   {
@@ -410,13 +410,13 @@
    "proposition": "the appeals were dismissed with costs",
    "paragraph": "the appeals arising out of the final judgment and order of the High Court in W.P. (C) No. 2002/2002 and order in Review Petition No. 77/2017 are dismissed with the direction that the concerned workmen shall be entitled to backwages with effect from 23.05.2002. There shall be no order as to costs",
    "expected": {
-    "support": "DOES_NOT_SUPPORT",
+    "support": "SUPPORTS",
     "coverage": 1.0,
     "missing": [],
     "sentence": "the appeals arising out of the final judgment and order of the High Court in W.P. (C) No. 2002/2002 and order in Review Petition No. 77/2017 are dismissed with the direction that the concerned workmen shall be entitled to backwages with effect from 23.05.2002.",
-    "reason": "100% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence",
-    "rule": "negation_mismatch",
-    "verdict": "neutral"
+    "reason": "100% of the proposition's content words are in the paragraph",
+    "rule": "supports",
+    "verdict": "entailed"
    }
   },
   {
@@ -1262,6 +1262,158 @@
     "reason": "100% of the proposition's content words are in the paragraph",
     "rule": "supports",
     "verdict": "entailed"
+   }
+  },
+  {
+   "id": "edge-23",
+   "source": "edge case: case-number No. is not a negation",
+   "proposition": "the criminal appeal came to be registered",
+   "paragraph": "It was thereafter that Criminal Appeal No. 1348 of 2014 came to be registered.",
+   "expected": {
+    "support": "SUPPORTS",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "It was thereafter that Criminal Appeal No. 1348 of 2014 came to be registered.",
+    "reason": "100% of the proposition's content words are in the paragraph",
+    "rule": "supports",
+    "verdict": "entailed"
+   }
+  },
+  {
+   "id": "edge-24",
+   "source": "edge case: case-number No. without a space",
+   "proposition": "the petition was registered",
+   "paragraph": "Writ Petition No.4417 of 2019 was registered.",
+   "expected": {
+    "support": "SUPPORTS",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "Writ Petition No.4417 of 2019 was registered.",
+    "reason": "100% of the proposition's content words are in the paragraph",
+    "rule": "supports",
+    "verdict": "entailed"
+   }
+  },
+  {
+   "id": "edge-25",
+   "source": "edge case: undotted No after a word",
+   "proposition": "the application was listed",
+   "paragraph": "Miscellaneous Application Diary No 11805 of 2024 was listed.",
+   "expected": {
+    "support": "SUPPORTS",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "Miscellaneous Application Diary No 11805 of 2024 was listed.",
+    "reason": "100% of the proposition's content words are in the paragraph",
+    "rule": "supports",
+    "verdict": "entailed"
+   }
+  },
+  {
+   "id": "edge-26",
+   "source": "edge case: No(s). and an absolute no",
+   "proposition": "no relief is allowed in SLP No(s). 880",
+   "paragraph": "No relief is allowed in SLP No(s). 880 unless the conditions are met.",
+   "expected": {
+    "support": "PARTIAL",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "No relief is allowed in SLP No(s). 880 unless the conditions are met.",
+    "reason": "100% of the proposition's content words are in the paragraph; proposition uses an absolute ('no' vs 'unless') but the paragraph qualifies it",
+    "rule": "absolute_vs_conditional",
+    "verdict": "absolute_vs_conditional"
+   }
+  },
+  {
+   "id": "edge-27",
+   "source": "edge case: case number beside a real negation",
+   "proposition": "the respondent No. 1 appeared",
+   "paragraph": "Respondent No. 1 did not appear.",
+   "expected": {
+    "support": "DOES_NOT_SUPPORT",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "Respondent No. 1 did not appear.",
+    "reason": "100% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence",
+    "rule": "negation_mismatch",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "edge-28",
+   "source": "edge case: sentence-initial No 2 stays a negation",
+   "proposition": "two witnesses supported the prosecution",
+   "paragraph": "No 2 witnesses supported the prosecution.",
+   "expected": {
+    "support": "DOES_NOT_SUPPORT",
+    "coverage": 0.75,
+    "missing": [
+     "two"
+    ],
+    "sentence": "No 2 witnesses supported the prosecution.",
+    "reason": "75% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence",
+    "rule": "negation_mismatch",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "edge-29",
+   "source": "edge case: No. then a sentence stays a negation",
+   "proposition": "the appeal fails",
+   "paragraph": "No. The appeal fails.",
+   "expected": {
+    "support": "DOES_NOT_SUPPORT",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "No. The appeal fails.",
+    "reason": "100% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence",
+    "rule": "negation_mismatch",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "edge-30",
+   "source": "edge case: Python-only whitespace after No.",
+   "proposition": "the petition was registered",
+   "paragraph": "Writ Petition No.\u001c55 was registered.",
+   "expected": {
+    "support": "SUPPORTS",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "Writ Petition No.\u001c55 was registered.",
+    "reason": "100% of the proposition's content words are in the paragraph",
+    "rule": "supports",
+    "verdict": "entailed"
+   }
+  },
+  {
+   "id": "edge-31",
+   "source": "edge case: non-ASCII letter before No.",
+   "proposition": "the petition was registered",
+   "paragraph": "The petition\u00e9No.55 was registered.",
+   "expected": {
+    "support": "SUPPORTS",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "The petition\u00e9No.55 was registered.",
+    "reason": "100% of the proposition's content words are in the paragraph",
+    "rule": "supports",
+    "verdict": "entailed"
+   }
+  },
+  {
+   "id": "edge-32",
+   "source": "edge case: non-ASCII digit after No. stays a negation",
+   "proposition": "the petition was registered",
+   "paragraph": "Writ Petition No.\u0663 was registered.",
+   "expected": {
+    "support": "DOES_NOT_SUPPORT",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "Writ Petition No.\u0663 was registered.",
+    "reason": "100% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence",
+    "rule": "negation_mismatch",
+    "verdict": "neutral"
    }
   },
   {

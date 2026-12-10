@@ -47,6 +47,7 @@ class Resolution:
     support: Support | None = None       # judged on the paragraph, not the judgment
     ambiguous: bool = False              # conflicting evidence at any stage
     note: str = ""
+    uncovered_court: str | None = None   # no lookup covered the cited court
 
 
 @dataclass(frozen=True)
@@ -70,6 +71,9 @@ class RuleLabeller:
 
         # Stage 3: label on resolution.
         if not r.matched:
+            if r.uncovered_court:
+                # No index could have held it: a miss is no evidence of invention.
+                return LabelDecision(U, f"no match, and no index covers court {r.uncovered_court}")
             if r.failed_lookups >= MIN_FAILED_LOOKUPS_FOR_INVENTED:
                 return LabelDecision(Label.FAKE_INVENTED,
                                      f"no match after {r.failed_lookups} independent lookups")

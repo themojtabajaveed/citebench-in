@@ -29,6 +29,16 @@ Resolution, per ``Resolver.resolve``:
 3. Otherwise every index consulted counts as one failed lookup. Give the
    resolver separate indexes for separate corpora (for example SC and HC
    metadata) so that "two independent lookups" means what it says.
+   Court guard: when the citation names a court (``citebench.courts.court_of``)
+   and no loaded index covers that court, the miss is not a failed lookup at
+   all: no index could have held the judgment. The result carries
+   ``uncovered_court``, ``failed_lookups`` is 0 and the labeller answers
+   UNVERIFIABLE. A citation that names no court (case name only) is counted as
+   before.
+
+An index covers the courts it is told to (``courts=``) or, by default, the
+courts its records' ``court`` field names (``citebench.courts.court_of_label``);
+an index whose labels name no known court covers none.
 
 BM25 is ported from ``citebench-in_bm25_baseline.py`` (k1=1.5, b=0.75,
 idf = ln((N - df + 0.5) / (df + 0.5) + 1), tokens = [a-z0-9]+, query tokens
@@ -53,6 +63,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable, Iterator
 
+from .courts import COURTS, court_of, court_of_label
 from .labeller import Resolution, Support
 from .parser import ParsedCitation, parse_citation
 
@@ -132,8 +143,16 @@ def iter_index(path: Path | str) -> Iterator[tuple[int, IndexRecord]]:
 class MetadataIndex:
     """BM25 over titles plus exact citation keys, for one corpus."""
 
-    def __init__(self, name: str = "index"):
+    def __init__(self, name: str = "index", courts: Iterable[str] | None = None):
         self.name = name
+        self._court_labels: set[str] = set()
+        self._declared_courts: frozenset[str] | None = None
+        if courts is not None:
+            declared = frozenset(courts)
+            unknown = sorted(declared - COURTS)
+            if unknown:
+                raise ValueError(f"unknown court(s) {unknown}; expected some of {sorted(COURTS)}")
+            self._declared_courts = declared
         self._postings: dict[str, tuple[array, array]] = defaultdict(
             lambda: (array("I"), array("I")))
         self._lens = array("I")
@@ -153,12 +172,15 @@ class MetadataIndex:
             tfs.append(f)
         for k in rec.keys():
             self._keys[k].append(i)
+        if rec.court:
+            self._court_labels.add(rec.court)
         return i
 
     @classmethod
-    def from_records(cls, records: Iterable[IndexRecord], name: str = "index") -> "MetadataIndex":
+    def from_records(cls, records: Iterable[IndexRecord], name: str = "index",
+                     courts: Iterable[str] | None = None) -> "MetadataIndex":
         """In-memory index (small sets, tests)."""
-        idx = cls(name)
+        idx = cls(name, courts)
         store: list[IndexRecord] = []
         for r in records:
             idx._add(r)
@@ -167,10 +189,11 @@ class MetadataIndex:
         return idx
 
     @classmethod
-    def from_jsonl(cls, path: Path | str, name: str | None = None) -> "MetadataIndex":
+    def from_jsonl(cls, path: Path | str, name: str | None = None,
+                   courts: Iterable[str] | None = None) -> "MetadataIndex":
         """Streaming build: records stay on disk and are re-read by offset."""
         path = Path(path)
-        idx = cls(name or path.stem)
+        idx = cls(name or path.stem, courts)
         offsets = array("Q")
         for off, rec in iter_index(path):
             idx._add(rec)
@@ -186,6 +209,19 @@ class MetadataIndex:
     # --- querying ---------------------------------------------------------------
     def __len__(self) -> int:
         return len(self._lens)
+
+    @property
+    def court_labels(self) -> frozenset[str]:
+        """The distinct ``court`` values of the records, as written."""
+        return frozenset(self._court_labels)
+
+    @property
+    def courts(self) -> frozenset[str]:
+        """Canonical courts this index covers: the declared ones, else those its
+        records' ``court`` labels name. Unrecognised labels cover nothing."""
+        if self._declared_courts is not None:
+            return self._declared_courts
+        return frozenset(c for c in map(court_of_label, self._court_labels) if c)
 
     def record(self, i: int) -> IndexRecord:
         if self._fetch is None:
@@ -252,6 +288,7 @@ class ResolveResult:
     ambiguous: bool = False
     note: str = ""
     candidates: tuple[tuple[IndexRecord, float], ...] = ()  # BM25 top hits, for inspection
+    uncovered_court: str | None = None  # miss on a court that no index covers
 
     @property
     def matched(self) -> bool:
@@ -259,7 +296,10 @@ class ResolveResult:
 
     @property
     def failed_lookups(self) -> int:
-        return 0 if self.record is not None else self.lookups
+        """Lookups that could have found the judgment and did not."""
+        if self.record is not None or self.uncovered_court:
+            return 0
+        return self.lookups
 
     def to_resolution(self, para_exists: bool | None = None, proposition_given: bool = False,
                       support: Support | None = None) -> Resolution:
@@ -275,6 +315,7 @@ class ResolveResult:
             support=support,
             ambiguous=self.ambiguous,
             note=self.note,
+            uncovered_court=None if self.record is not None else self.uncovered_court,
         )
 
 
@@ -321,11 +362,18 @@ class Resolver:
                               f"{parsed.key} is not in any index") if unconfirmed else "",
                         candidates=tuple(cands))
 
-        # 3. Miss.
+        # 3. Miss. If the citation names a court that no loaded index covers,
+        # none of the lookups could have found it: not a failed lookup.
         cands.sort(key=lambda c: -c[1])
-        return ResolveResult(parsed, None, lookups=n,
-                             note=f"no match in {n} index(es)",
-                             candidates=tuple(cands[: self.top_k]))
+        court = court_of(parsed)
+        uncovered = (court if court is not None
+                     and not any(court in idx.courts for idx in self.indexes) else None)
+        note = f"no match in {n} index(es)"
+        if uncovered:
+            note += f"; none of them covers court {uncovered}"
+        return ResolveResult(parsed, None, lookups=n, note=note,
+                             candidates=tuple(cands[: self.top_k]),
+                             uncovered_court=uncovered)
 
     def resolve_text(self, text: str) -> ResolveResult:
         return self.resolve(parse_citation(text))

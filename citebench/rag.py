@@ -247,8 +247,28 @@ def content_tokens(text: str) -> set[str]:
     return {_stem(t) for t in tok(text) if t not in STOPWORDS and t not in NEGATIONS}
 
 
+# "No." as the numero abbreviation of a case or party number, not the word
+# "no": "CRLM No.67668", "Criminal Appeal No. 1348 of 2014", "respondent No. 1",
+# "SLP (C) No(s). 880", and, undotted, "Diary No 11805" when "No" is
+# capitalised and follows a word on the same sentence (so a sentence-initial
+# "No 2 ..." and a lowercase "no 2 ..." stay negations). The dotted form needs a
+# digit right after the dot, so "No. The appeal fails." and "no." at a sentence
+# end stay negations. When unsure the word is kept as a negation: a missed case
+# number costs a false DOES_NOT_SUPPORT, a missed negation a false SUPPORTS.
+# ASCII classes, not \b and \d, so that demo/entailment.js matches it exactly.
+_CASE_NUMBER_NO = re.compile(
+    r"(?<![A-Za-z0-9_])[Nn][Oo](?:\([Ss]\))?\.\s*(?=[0-9])"
+    r"|(?<=[A-Za-z0-9)\]])\s+N[Oo](?:\([Ss]\))?\s+(?=[0-9])"
+)
+
+
+def _negation_tokens(text: str) -> list[str]:
+    """Tokens of ``text`` for the negation rules, with case-number "No." left out."""
+    return tok(_CASE_NUMBER_NO.sub(" ", str(text or "")))
+
+
 def _negated(text: str) -> bool:
-    return any(t in NEGATIONS for t in tok(text))
+    return any(t in NEGATIONS for t in _negation_tokens(text))
 
 
 # Abbreviations a sentence does not end at: "Ors. v. H.N. Rai", "Rs. 5", "No. 3".
@@ -292,7 +312,7 @@ def _scope_restricted(proposition: str, paragraph: str) -> str | None:
 def _absolute_vs_conditional(proposition: str, best_sentence: str) -> str | None:
     """An absolute negator in the proposition whose force the paragraph
     weakens with a conditional or exception clause."""
-    ptoks = set(tok(proposition))
+    ptoks = set(_negation_tokens(proposition))
     stoks = set(tok(best_sentence))
     absolutes = ptoks & ABSOLUTE_NEGATORS
     conditionals = stoks & CONDITIONAL_MARKERS
