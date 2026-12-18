@@ -160,18 +160,19 @@ test that recomputes the column for every synthetic item.
 
 From `citebench-in_rag_eval_report.md`. The reference verifier's support
 judge (`citebench.rag.judge_support`) is lexical. On the 39 T4 items it gets
-the exact support grade for 27 (69%) and supported-vs-not for 33 (85%):
+the exact support grade for 29 (74%) and supported-vs-not for 33 (85%):
 DEV (batch 7) 12/15 exact and 14/15 supported-vs-not; HELD-OUT (batch 13)
-15/24 exact and 19/24 supported-vs-not. 102 of the 116 paragraph-naming
-items pass every stage. The 14 that do not:
+17/24 exact and 19/24 supported-vs-not. 104 of the 116 paragraph-naming
+items pass every stage. The 12 that do not:
 
 | failure mode | items | cause |
 |---|---|---|
-| support under-read: SUPPORTS judged DOES_NOT_SUPPORT | S-528, S-533, S-541 | the negation rule fires when a negation word appears in the paragraph's best-matching sentence but not in a faithful paraphrase |
+| support over-read: DOES_NOT_SUPPORT judged SUPPORTS | S-535 | the distortion the item records sits in the sentence after the cited paragraph, which reads faithfully; full word coverage passes it |
+| support over-read: PARTIAL judged SUPPORTS | S-297 (DEV), S-542, S-549 | a distortion with full word coverage, e.g. a dropped verb phrase ("do the needful") or "rejected" cited as "accepted"; the rules see only numbers, scope words and negations |
 | support under-read: SUPPORTS judged PARTIAL | S-538 | the dropped-conjunct rule fires on a year ("2013") that the proposition legitimately omits |
-| support sub-grade: PARTIAL judged DOES_NOT_SUPPORT | S-288 (DEV), S-537, S-549, S-550 | the negation rule cannot tell a partial distortion from a reversal |
+| support under-read: SUPPORTS judged DOES_NOT_SUPPORT | S-541 | a real "not" in a clause that the proposition leaves out |
+| support sub-grade: PARTIAL judged DOES_NOT_SUPPORT | S-288 (DEV), S-550 | the negation rule cannot tell a partial distortion from a reversal |
 | support sub-grade: DOES_NOT_SUPPORT judged PARTIAL | S-292 (DEV), S-545 | an absolute-vs-conditional distortion, or missing words, that amounts to a reversal is graded only PARTIAL |
-| support over-read: PARTIAL judged SUPPORTS | S-297 (DEV), S-542 | a distortion with full word coverage, e.g. a dropped verb phrase ("do the needful"); the conjunct rule only sees numbers |
 | chunking: cited paragraph text differs from the recorded read | S-530, S-532 | the extracted paragraph is not word-for-word the text recorded in the manual read (label still right) |
 
 The rules read words, not meaning: any paraphrase that keeps the words and

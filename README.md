@@ -181,9 +181,9 @@ Chunking rules, all learnt from the real PDFs: start after the "Judgment / Order
 | right case (resolver record is the cited judgment) | 116/116 |
 | right paragraph decision (cited para exists or not, same as recorded) | 116/116 |
 | recorded paragraph text found verbatim in the retrieved paragraph (T4) | 39/39 |
-| support grade = recorded T4 grade (exact / supported-vs-not) | 27/39 (69%) / 33/39 (85%) |
+| support grade = recorded T4 grade (exact / supported-vs-not) | 29/39 (74%) / 33/39 (85%) |
 | DEV (batch 7, 15 items): exact / supported-vs-not | 12/15 (80%) / 14/15 (93%) |
-| HELD-OUT (batch 13, 24 items): exact / supported-vs-not | 15/24 (62%) / 19/24 (79%) |
+| HELD-OUT (batch 13, 24 items): exact / supported-vs-not | 17/24 (71%) / 19/24 (79%) |
 | label = gold label | 108/116 |
 
 **Failure mode found and fixed: chunking.** The first live run kept a strict rule: a paragraph starts at the next number in sequence, beginning at 1. It found no paragraphs at all in 13 of 92 items and the wrong paragraph count in 3 more, and label agreement was 71/92. There were three causes. pdftotext drops some "1." markers (the judgment opens with "Leave granted." and then "2."). Quoted lists restart the numbering, as in a post-mortem list "1. Incised wound ... 7." inside para 19. Wrapped lines also start with a number ("Section\n6. That is why ..."). Choosing the longest run of rising numbers fixed all of them: text 92/92, paragraph decisions 92/92, agreement 86/92. A second bug, a sentence splitter that broke at "Ors. v. H.N. Rai", hid a negation from the support rules. Making it abbreviation-aware brought agreement to 87/92.
@@ -194,7 +194,7 @@ Chunking rules, all learnt from the real PDFs: start after the "Judgment / Order
 2. **Absolute vs conditional** — an absolute negator ("never", "always") in the proposition weakened by a conditional ("if", "however") in the best-matching sentence (e.g. S-292).
 3. **Dropped conjunct** — a number conjoined with another in the paragraph that the proposition omits (e.g. S-294: "Sections 148 and 302" cited as "Section 302"; S-285: directions "(i) through (vi)" with "(iv)" dropped).
 
-These improved DEV from 9/15 → 12/15 exact (10/15 → 14/15 supported-vs-not) with no regressions on control items. The held-out set (batch 13, 24 fresh T4 items from 5 SC 2024 judgments not seen during rule development) scores 15/24 exact, 19/24 supported-vs-not. DEV items still failing: S-288 (sub-grade: negation rules produce DOES_NOT_SUPPORT where gold is PARTIAL), S-292 (sub-grade: rules produce PARTIAL where gold is DOES_NOT_SUPPORT), S-297 (dropped verb phrase "do the needful" — not catchable by the number-based conjunct rule).
+These improved DEV from 9/15 → 12/15 exact (10/15 → 14/15 supported-vs-not) with no regressions on control items. The held-out set (batch 13, 24 fresh T4 items from 5 SC 2024 judgments not seen during rule development) scores 17/24 exact, 19/24 supported-vs-not. DEV items still failing: S-288 (sub-grade: negation rules produce DOES_NOT_SUPPORT where gold is PARTIAL), S-292 (sub-grade: rules produce PARTIAL where gold is DOES_NOT_SUPPORT), S-297 (dropped verb phrase "do the needful" — not catchable by the number-based conjunct rule).
 
 **Data finding: recorded paragraph counts.** 22 of the 74 judgments have a recorded `actual_max_para` that differs from their real last paragraph. In 11, the recorded number is a quoted number outside the judgment's own run of numbers. For example, CBIN-S-044 records 478, a quoted paragraph of another judgment, but the judgment ends at para 60. In the other 11, all from batch 10, the text has no paragraph of that number at all. For example, CBIN-S-408 records 12, "tail 10,11,12 confirmed", but the PDF ends at para 11. No gold label changes, because every cited paragraph is beyond both counts. The CSVs are left as they are, and the report lists all 22.
 
