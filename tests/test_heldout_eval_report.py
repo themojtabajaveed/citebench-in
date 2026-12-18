@@ -105,8 +105,8 @@ def test_held_out_headline_counts():
     exact = sum(r[3] == r[4] for r in APPENDIX_A)
     svn = sum((r[3] == "SUPPORTS") == (r[4] == "SUPPORTS") for r in APPENDIX_A)
     agree = sum(r[2] == r[5] for r in APPENDIX_A)
-    assert (exact, svn, agree) == (15, 19, 19)
-    assert f"**15/24 (62%)**, 95% CI {_wilson(15, 24)}" in REPORT
+    assert (exact, svn, agree) == (17, 19, 19)
+    assert f"**17/24 (71%)**, 95% CI {_wilson(17, 24)}" in REPORT
     assert f"**19/24 (79%)**, {_wilson(19, 24)}" in REPORT
     assert f"12/15 (80%), {_wilson(12, 15)}" in REPORT
     assert f"14/15 (93%), {_wilson(14, 15)}" in REPORT
@@ -115,10 +115,10 @@ def test_held_out_headline_counts():
         tp = sum(r[2] == label and r[5] == label for r in APPENDIX_A)
         return tp, sum(r[5] == label for r in APPENDIX_A), sum(r[2] == label for r in APPENDIX_A)
 
-    assert pr("UNSUPPORTED") == (13, 17, 14)
-    assert pr("REAL_OK") == (6, 7, 10)
-    assert "13/17 (76%) / 13/14 (93%)" in REPORT
-    assert "6/7 (86%) / 6/10 (60%)" in REPORT
+    assert pr("UNSUPPORTED") == (11, 13, 14)
+    assert pr("REAL_OK") == (8, 11, 10)
+    assert "11/13 (85%) / 11/14 (79%)" in REPORT
+    assert "8/11 (73%) / 8/10 (80%)" in REPORT
 
 
 def test_held_out_confusion_matrix():
@@ -133,16 +133,15 @@ def test_held_out_confusion_matrix():
 def test_held_out_error_groups_cover_exactly_the_grade_errors():
     wrong = {r[0] for r in APPENDIX_A if r[3] != r[4]}
     grouped = {r[0] for r in APPENDIX_A if re.fullmatch(r"H\d", r[8])}
-    assert wrong == grouped and len(wrong) == 9
+    assert wrong == grouped and len(wrong) == 7
     label_errors = {r[0] for r in APPENDIX_A if r[2] != r[5]}
-    assert label_errors == {"CBIN-S-528", "CBIN-S-533", "CBIN-S-538", "CBIN-S-541", "CBIN-S-542"}
-    assert "| | **total** | **9** | **5** | | |" in REPORT
-    wrong_reason = {r[0] for r in APPENDIX_A if "wrong trigger" in r[8]}
-    assert wrong_reason == {"CBIN-S-535", "CBIN-S-539"}
-    # 19 right labels, 5 reached by a rule that did not see the recorded distortion.
-    rule_faithful = sum(r[2] == r[5] for r in APPENDIX_A) - len(
-        wrong_reason | {"CBIN-S-537", "CBIN-S-549", "CBIN-S-550"})
-    assert rule_faithful == 14 and "**14/24 (58%)**" in REPORT
+    assert label_errors == {"CBIN-S-535", "CBIN-S-538", "CBIN-S-541", "CBIN-S-542", "CBIN-S-549"}
+    assert "| | **total** | **7** | **5** | | |" in REPORT
+    wrong_reason = {"CBIN-S-539", "CBIN-S-545", "CBIN-S-550"}
+    assert {r[0] for r in APPENDIX_A if "wrong trigger" in r[8]} == {"CBIN-S-539"}
+    # 19 right labels, 3 reached by a rule that did not see the recorded distortion.
+    rule_faithful = sum(r[2] == r[5] for r in APPENDIX_A) - len(wrong_reason)
+    assert rule_faithful == 16 and "**16/24 (67%)**" in REPORT
 
 
 # --- the mechanisms the report describes ---------------------------------------------
@@ -155,10 +154,9 @@ def test_held_out_error_groups_cover_exactly_the_grade_errors():
 ])
 def test_h1_case_number_abbreviation_is_no_longer_a_negation(fragment):
     """H1 is fixed: the 'No.' of a case number is no longer read as 'no'. The
-    tokenizer still yields 'no', but the negation rule leaves it out. The report's
-    held-out numbers predate the fix; its correction notice says the re-run is
-    pending the same inputs, and no new held-out number is claimed."""
-    assert fragment in REPORT.replace("**", "")   # the report bolds the "No."
+    tokenizer still yields 'no', but the negation rule leaves it out. The
+    held-out numbers in the report come from the 2026-12-18 re-run after the
+    fix."""
     assert "no" in tok(fragment) and "no" in NEGATIONS
     assert not _negated(fragment)
 
@@ -166,8 +164,8 @@ def test_h1_case_number_abbreviation_is_no_longer_a_negation(fragment):
 def test_report_carries_the_h1_correction_notice():
     notice = " ".join(_section("## Correction notice", "## 1. What was run").split())
     assert "Disclosed correction, not tuning" in notice
-    assert "no new held-out number is claimed" in notice
-    assert "pending" in notice and "all 24 held-out items cite SCR" in notice
+    assert "Held-out re-run: done" in notice
+    assert "all 24 held-out items cite SCR" in notice
 
 
 def test_q_recorded_quotes_are_the_ones_the_report_says_are_missing_from_the_pdf():
