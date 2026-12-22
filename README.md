@@ -13,7 +13,7 @@ Live demo: https://themojtabajaveed.github.io/citebench-in/. A static page that 
      |            pdftotext / pypdf          judgment PDF -> text
      |            citebench/parser.py        citation string -> ParsedCitation
      v
- labeling         citebench-in_*.csv         767 gold-labelled items, 3 splits
+ labeling         citebench-in_*.csv         767 items, 3 splits: 16 court-documented, 200 pre-labelled, 551 synthetic
      |            citebench/dataset.py       loads splits + label_strength
      v
  retrieval        citebench/resolver.py      exact key, then BM25 on titles
