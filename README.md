@@ -140,7 +140,7 @@ python -m scripts.run_live_eval --sc sc.jsonl --hc hc_delhi.jsonl --out citebenc
 **Current limitations**
 
 - No live lookup in the runner. The runner rebuilds each item's resolution from the `evidence`/`verification` fields already in the CSVs, so the report shows whether the recorded evidence supports each gold label. It does not measure the resolver. Real candidates agree by construction.
-- The resolver has not been run against the full SC/HC metadata exports yet. Those exports are not in the repo; `scripts/run_live_eval.py` is the harness for that run. It is tested on small fixtures only.
+- ~~The resolver has not been run against the full SC/HC metadata exports yet.~~ The resolver has been run against all 77 years of SC metadata and the Bombay and Delhi High Court metadata for 2024, on 2026-12-09, 2026-12-18 and 2026-12-26 (`citebench-in_heldout_eval_report.md` §2.3 and §3.4; corrected 2026-12-26). Those runs covered no other High Court and no other HC year. Those exports are not in the repo; `scripts/run_live_eval.py` is the harness for that run. In the repo it is tested on small fixtures only.
 - Name agreement is token overlap against the whole title (≥0.6 agrees, ≤0.25 disagrees, in between undecided → UNVERIFIABLE). It does not know abbreviations (`CIT` vs `Commissioner of Income Tax`) or which side a party is on.
 - The resolver and the live eval have no paragraph or proposition check: the index has no paragraph data, so a cited paragraph comes out UNVERIFIABLE unless `para_exists` is supplied. The RAG stage below supplies it from the judgment text.
 - A citation found by name whose cited reporter string is in no index is reported as ambiguous (UNVERIFIABLE). It is never accepted as REAL_OK.
@@ -158,7 +158,7 @@ python -m scripts.export_index --court SC -o sc.jsonl metadata.parquet
 python -m scripts.run_rag_eval --sc sc.jsonl --out citebench-in_rag_eval_report.md
 ```
 
-It takes the same `--sc`/`--hc` indexes as `run_live_eval`. PDF to text uses `pdftotext` (poppler) if it is on PATH, else `pypdf`. Each PDF and its text are cached under `.rag_cache/` (gitignored), with one request per second at most, so a rerun fetches nothing. `--offline` never touches the network. The committed report was built with the 2023 and 2024 SC metadata (1,638 records) and fetched 74 judgment PDFs.
+It takes the same `--sc`/`--hc` indexes as `run_live_eval`. PDF to text uses `pdftotext` (poppler) if it is on PATH, else `pypdf`. Each PDF and its text are cached under `.rag_cache/` (gitignored), with one request per second at most, so a rerun fetches nothing. `--offline` never touches the network. The committed report was built with ~~the 2023 and 2024 SC metadata (1,638 records) and fetched 74 judgment PDFs~~ the 2024 SC metadata (782 records) and 79 distinct judgment PDFs (corrected 2026-12-26; the old figures were those of the 2026-12-08 run over 92 items and went out of date when the report was rebuilt on 2026-12-09). A 1,638-record index of the 2023 and 2024 metadata gives the same report body, checked on 2026-12-09 and again on 2026-12-26.
 
 **Pipeline.**
 
@@ -180,11 +180,13 @@ Chunking rules, all learnt from the real PDFs: start after the "Judgment / Order
 | judgment text retrieved | 116/116 |
 | right case (resolver record is the cited judgment) | 116/116 |
 | right paragraph decision (cited para exists or not, same as recorded) | 116/116 |
-| recorded paragraph text found verbatim in the retrieved paragraph (T4) | 39/39 |
+| recorded paragraph text found verbatim in the retrieved paragraph (T4) | ~~39/39~~ **37/39** (corrected 2026-12-26; the committed RAG report has said 37/39 since 2026-12-09. The two misses, S-530 and S-532, are recorded quotes that are not in the PDF.) |
 | support grade = recorded T4 grade (exact / supported-vs-not) | 29/39 (74%) / 33/39 (85%) |
 | DEV (batch 7, 15 items): exact / supported-vs-not | 12/15 (80%) / 14/15 (93%) |
 | HELD-OUT (batch 13, 24 items): exact / supported-vs-not | 17/24 (71%) / 19/24 (79%) |
-| label = gold label | 108/116 |
+| label = gold label | ~~108/116~~ **110/116** (corrected 2026-12-26; the committed RAG report has said 110/116 since 2026-12-09) |
+
+**Held-out caveat, in plain words.** Of the 14 held-out citations that misstate the cited paragraph, the checker labels 3 as fine (S-535, S-542, S-549). Before the 2026-12-10 negation fix it labelled 1 as fine. A "supported" verdict is not proof: read the quoted paragraph. Details in `citebench-in_heldout_eval_report.md`, "Read this first".
 
 **Failure mode found and fixed: chunking.** The first live run kept a strict rule: a paragraph starts at the next number in sequence, beginning at 1. It found no paragraphs at all in 13 of 92 items and the wrong paragraph count in 3 more, and label agreement was 71/92. There were three causes. pdftotext drops some "1." markers (the judgment opens with "Leave granted." and then "2."). Quoted lists restart the numbering, as in a post-mortem list "1. Incised wound ... 7." inside para 19. Wrapped lines also start with a number ("Section\n6. That is why ..."). Choosing the longest run of rising numbers fixed all of them: text 92/92, paragraph decisions 92/92, agreement 86/92. A second bug, a sentence splitter that broke at "Ors. v. H.N. Rai", hid a negation from the support rules. Making it abbreviation-aware brought agreement to 87/92.
 
@@ -196,7 +198,7 @@ Chunking rules, all learnt from the real PDFs: start after the "Judgment / Order
 
 These improved DEV from 9/15 → 12/15 exact (10/15 → 14/15 supported-vs-not) with no regressions on control items. The held-out set (batch 13, 24 fresh T4 items from 5 SC 2024 judgments not seen during rule development) scores 17/24 exact, 19/24 supported-vs-not. DEV items still failing: S-288 (sub-grade: negation rules produce DOES_NOT_SUPPORT where gold is PARTIAL), S-292 (sub-grade: rules produce PARTIAL where gold is DOES_NOT_SUPPORT), S-297 (dropped verb phrase "do the needful" — not catchable by the number-based conjunct rule).
 
-**Data finding: recorded paragraph counts.** 22 of the 74 judgments have a recorded `actual_max_para` that differs from their real last paragraph. In 11, the recorded number is a quoted number outside the judgment's own run of numbers. For example, CBIN-S-044 records 478, a quoted paragraph of another judgment, but the judgment ends at para 60. In the other 11, all from batch 10, the text has no paragraph of that number at all. For example, CBIN-S-408 records 12, "tail 10,11,12 confirmed", but the PDF ends at para 11. No gold label changes, because every cited paragraph is beyond both counts. The CSVs are left as they are, and the report lists all 22.
+**Data finding: recorded paragraph counts.** 22 of the ~~74~~ **79** judgments (corrected 2026-12-26; 74 was the 2026-12-08 run's count) have a recorded `actual_max_para` that differs from their real last paragraph. In 11, the recorded number is a quoted number outside the judgment's own run of numbers. For example, CBIN-S-044 records 478, a quoted paragraph of another judgment, but the judgment ends at para 60. In the other 11, all from batch 10, the text has no paragraph of that number at all. For example, CBIN-S-408 records 12, "tail 10,11,12 confirmed", but the PDF ends at para 11. No gold label changes, because every cited paragraph is beyond both counts. The CSVs are left as they are, and the report lists all 22.
 
 Tests: `tests/test_rag.py` and `tests/test_run_rag_eval.py`. They cover chunking, ranking, support and the verdict, using the unedited pdftotext output of four real judgments in `tests/fixtures/judgments/`. No network is used.
 

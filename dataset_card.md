@@ -167,7 +167,7 @@ items pass every stage. The 12 that do not:
 
 | failure mode | items | cause |
 |---|---|---|
-| support over-read: DOES_NOT_SUPPORT judged SUPPORTS | S-535 | the distortion the item records sits in the sentence after the cited paragraph, which reads faithfully; full word coverage passes it |
+| support over-read: DOES_NOT_SUPPORT judged SUPPORTS | S-535 | the distortion the item records sits ~~in the sentence after the cited paragraph, which reads faithfully~~ in the cited paragraph's second sentence (corrected 2026-12-26); the negation check reads only the best-matching first sentence, and full word coverage passes it |
 | support over-read: PARTIAL judged SUPPORTS | S-297 (DEV), S-542, S-549 | a distortion with full word coverage, e.g. a dropped verb phrase ("do the needful") or "rejected" cited as "accepted"; the rules see only numbers, scope words and negations |
 | support under-read: SUPPORTS judged PARTIAL | S-538 | the dropped-conjunct rule fires on a year ("2013") that the proposition legitimately omits |
 | support under-read: SUPPORTS judged DOES_NOT_SUPPORT | S-541 | a real "not" in a clause that the proposition leaves out |
@@ -194,7 +194,8 @@ changes the sense is out of their reach.
 - **Evidence gaps.** 40 synthetic v0.1 items have no recorded verification;
   CBIN-S-272 has an empty `case_id`; most court-documented items have one
   SC-only title search, where the label pipeline asks for two lookups.
-- **Recorded paragraph counts.** For 22 of 74 judgments the recorded
+- **Recorded paragraph counts.** For 22 of ~~74~~ **79** judgments (corrected
+  2026-12-26; 74 was the 2026-12-08 run's count) the recorded
   `actual_max_para` differs from the judgment's real last paragraph (11 are a
   quoted number from another judgment or statute, 11 in batch 10 name a
   paragraph the text does not have). No gold label changes, because every

@@ -5,9 +5,36 @@ This is task 11 of the project plan: the held-out evaluation, with an error
 analysis and a plain account of where the verifier fails. It was first run on
 **2026-12-09**, on the repo at commit `50b8766`, and re-run on **2026-12-18**
 at commit `ac7c159`, after the negation fix described in the correction
-notice. Every number below comes from the 2026-12-18 run. Wherever a claim
-rests on my own reading of an item rather than on harness output, the text
-says so.
+notice. Every number below comes from the 2026-12-18 run. On **2026-12-26**
+every harness number was re-run at commit `a78184d`, which has the same code
+as `ac7c159`, and all of them reproduced exactly. That check also found
+figures in this text that the 2026-12-18 revision had not updated. They are
+corrected in place: the old figure is struck through and kept beside the new
+one, with the dates, and the second correction notice lists every one.
+Wherever a claim rests on my own reading of an item rather than on harness
+output, the text says so.
+
+## Read this first: 3 of the 14 distorted propositions pass as fine
+
+The held-out set has 14 citations that misstate what the cited paragraph
+says. **The checker labels 3 of those 14 as fine** (REAL_OK, meaning the
+paragraph supports the proposition): CBIN-S-535, CBIN-S-542 and CBIN-S-549.
+**Before the negation fix it labelled 1 of the 14 as fine** (CBIN-S-542, in
+the 2026-12-09 run).
+
+So the fix made the checker more likely to tell you that a misstated
+proposition is supported. A "supported" verdict is not proof: read the
+paragraph it quotes before you rely on it.
+
+The fix also cut false alarms. It now flags 2 of the 10 accurate control
+citations as unsupported, against 4 of 10 on 2026-12-09. The totals went up
+or stayed level (exact grade 15/24 to 17/24, label agreement 19/24 both
+times), but the errors moved toward the kind that costs a lawyer more. With
+24 items these counts are small (§4).
+
+Source: the 2026-12-09 code (`50b8766`) and the current code, run on the same
+inputs on 2026-12-26, in `runs/2026-12-26/logs/08_heldout_metrics_code_50b8766.log`
+and `runs/2026-12-26/logs/07_heldout_metrics.log` (§7).
 
 ## Correction notice (added after the first run; re-run done 2026-12-18)
 
@@ -25,15 +52,87 @@ held-out results.
 - **Held-out re-run: done.** The same inputs were rebuilt from the public
   sources: SC metadata for 2024 (782 records) and all 77 SC years (43,610
   records now, against 43,596 in the 2026-12-09 table below), Bombay HC 69,987
-  and Delhi HC 50,462 unchanged. The 79 judgment PDFs were fetched again and
+  and Delhi HC 50,462 unchanged. ~~The 79 judgment PDFs were fetched again~~
+  **35 of the 79 judgment PDFs were fetched from the mirror and 44 were read
+  from a local cache** (corrected 2026-12-26: the harness's own count in the
+  RAG report committed from this run, item 6 of the second notice) and
   both harnesses were re-run on 2026-12-18 at commit `ac7c159`. The fix moved
   the held-out exact support grade from 15/24 to 17/24; label agreement stayed
-  at 19/24 and the whole-benchmark figure stayed at 712/767. One held-out item
-  regressed (CBIN-S-535, section 3.1). Every number below is from the re-run.
+  at 19/24 and the whole-benchmark figure stayed at 712/767. ~~One held-out item
+  regressed (CBIN-S-535, section 3.1).~~ **Two held-out labels regressed,
+  CBIN-S-535 and CBIN-S-549, and two controls were fixed, CBIN-S-528 and
+  CBIN-S-533, which is why label agreement stayed at 19/24** (corrected
+  2026-12-26, item 2 of the second notice). Every number below is from the re-run.
 - **The court guard cannot move held-out results.** It also landed after the
   first run: a miss now counts as a failed lookup only where a loaded index
   covers the cited court (see section 3.4). But all 24 held-out items cite SCR,
   a Supreme Court reporter, and the SC index is always loaded.
+
+## Second correction notice (2026-12-26)
+
+On 2026-12-26 both harnesses were re-run from fresh downloads at commit
+`a78184d` (same code as `ac7c159`), and the 2026-12-09 code (`50b8766`) was run
+on the same inputs. Every harness number in the 2026-12-18 text reproduced.
+The figures below did not: the 2026-12-18 revision left them at their
+2026-12-09 values, or stated them wrongly. Each is corrected where it
+appears, with the old figure struck through beside the new one. No code,
+threshold or data file changed, and no result moved.
+
+1. **§2.1, TN Medical Services Corp. by judgment:** ~~4/4~~ **3/4**. 4/4 was the
+   2026-12-09 result and was carried into the 2026-12-18 text unchanged. The
+   2026-12-18 and 2026-12-26 runs both give 3/4, because CBIN-S-549 is now a
+   label error. The five by-judgment figures as printed added up to 20, not
+   the 19/24 the report gives; they now add up to 19.
+2. **First notice, regressions:** "One held-out item regressed (CBIN-S-535)"
+   is wrong. Two labels regressed, CBIN-S-535 and CBIN-S-549, and two
+   controls were fixed, CBIN-S-528 and CBIN-S-533. A fifth item, CBIN-S-537,
+   got its grade fixed with its label unchanged. That is why exact grade rose
+   from 15/24 to 17/24 (three gained, one lost) while label agreement stayed
+   at 19/24 (two fixed, two broken). Source: `runs/2026-12-26/logs/09_item_diff_old_vs_new.txt`.
+3. **§2.3, per-label table, two rows still at their 2026-12-09 values.**
+   REAL_OK predicted ~~243~~ **247**, precision ~~99%~~ **98%**, recall
+   ~~98%~~ **99%**. UNSUPPORTED predicted ~~26~~ **22**, precision ~~85%~~
+   **91%**, recall ~~92%~~ **83%**. The old rows also contradicted this
+   report's own §3.3: E4 = 2 and E6 = 4 give 243 + 4 = 247 REAL_OK
+   predictions and 20 + 2 = 22 UNSUPPORTED ones. Source:
+   `runs/2026-12-26/metrics/whole_benchmark_current.json` against
+   `whole_benchmark_code_50b8766.json`.
+4. **§3.4, Delhi index dropped:** ~~43 real Delhi HC orders judged
+   FAKE_INVENTED, 7 UNVERIFIABLE~~ **0 judged FAKE_INVENTED, all 50
+   UNVERIFIABLE**. 43 was the 2026-12-09 code's result. The court guard
+   (commit `67001b4`, 2026-12-10) changed it; the 2026-12-26 run confirms it,
+   with the reason "no match, and no index covers court HC-Delhi". Agreement
+   stays at 553/767, because both labels are wrong against gold REAL_OK. The
+   failure the old text described still happens for citations that name no
+   court. Source: `runs/2026-12-26/logs/17_delhi_dropped_reason.log` and the
+   two `whole_benchmark_*.json` files.
+5. **§3.1, H5, where the CBIN-S-535 distortion sits:** ~~in the sentence after
+   the cited paragraph~~ **in the cited paragraph itself, as its second
+   sentence**. Para 25, as the chunker extracts it, ends "There shall be no
+   order as to costs." The verdict reads only the best-matching sentence, the
+   first one, so the real "no" is never compared. Source:
+   `runs/2026-12-26/logs/14_s535_best_sentence.log` and
+   `19_s535_s549_cited_paragraphs.log`.
+6. **Download count for 2026-12-18:** the first notice said ~~the 79 judgment
+   PDFs were fetched again~~; the RAG report committed from that run
+   (`1eb45c2`) says **35 fetched from the mirror, the rest from the local
+   cache**. 35 is the one with a record behind it: it is printed by the
+   harness's counter (`TextSource.fetched` in `scripts/run_rag_eval.py`),
+   which goes up only when a PDF is actually downloaded. No record of that
+   run supports 79. It changes no result: `scripts/reproduce.py --rag-sc`
+   regenerates the rest of the report byte for byte, and only this line
+   depends on what was already in the cache. On
+   2026-12-26 all 79 were fetched into an empty cache.
+7. **§1, inputs table:** it was still headed "fetched 2026-12-09" and showed
+   43,596 SC records while the first notice gave 43,610 for 2026-12-18. It now
+   shows each run: SC all years ~~43,596~~ 43,596 (2026-12-09), 43,610
+   (2026-12-18, the first notice's figure; that input was not kept) and
+   **43,620** (2026-12-26; the bucket's 2026 file changed on 2026-12-24). The
+   held-out index, SC 2024 with 782 records, has the same sha256 in every run.
+8. **§6:** the README and dataset-card lines it listed are corrected on the
+   same local branch, together with the README lines from the 2026-12-19
+   comparison memo. The list is kept, marked with what changed.
+9. **New §7:** where the run output behind every table lives in the repo.
 
 ## 1. What was run
 
@@ -70,20 +169,30 @@ synthetic items were all visible while the verifier was being built. Section
   2026-12-18 re-run used `ac7c159`, which carries the negation fix and the
   court guard, and no data file changed.
 
-### Inputs (fetched 2026-12-09)
+### Inputs (~~fetched 2026-12-09~~ fetched 2026-12-09, 2026-12-18 and 2026-12-26)
 
-| input | source | records |
-|---|---|---:|
-| SC metadata, 2024 only (the held-out index, same as the committed RAG report) | `indian-supreme-court-judgments` `metadata/parquet/year=2024` (sha256 `07ce1a08…f653ee`) | 782 |
-| SC metadata, all years 1950–2026 (whole-benchmark index) | the same bucket, 77 per-year parquet files | 43,596 |
-| Bombay HC 2024 (benches hcaurdb, hcbgoa, kolhcdb, newas, newos) | `indian-high-court-judgments` `metadata/parquet/year=2024/court=27_1` | 69,987 |
-| Delhi HC 2024 (bench dhcdb) | `indian-high-court-judgments` `metadata/parquet/year=2024/court=7_26` | 50,462 |
-| Judgment PDFs | S3 mirror, all 79 fetched fresh (the cache started empty) | 79 PDFs |
+Until 2026-12-26 this table had only the 2026-12-09 column.
+
+| input | source | 2026-12-09 | 2026-12-18 | 2026-12-26 |
+|---|---|---:|---:|---:|
+| SC metadata, 2024 only (the held-out index, same as the committed RAG report) | `indian-supreme-court-judgments` `metadata/parquet/year=2024` (sha256 `07ce1a08…f653ee`, the same file in every run) | 782 | 782 | 782 |
+| SC metadata, all years 1950–2026 (whole-benchmark index) | the same bucket, 77 per-year parquet files | 43,596 | 43,610 | **43,620** |
+| Bombay HC 2024 (benches hcaurdb, hcbgoa, kolhcdb, newas, newos) | `indian-high-court-judgments` `metadata/parquet/year=2024/court=27_1` | 69,987 | 69,987 | 69,987 |
+| Delhi HC 2024 (bench dhcdb) | `indian-high-court-judgments` `metadata/parquet/year=2024/court=7_26` | 50,462 | 50,462 | 50,462 |
+| Judgment PDFs, 79 distinct | S3 mirror | all 79 fetched fresh (the cache started empty) | 35 fetched, 44 from a local cache (harness count; see notice item 6) | all 79 fetched fresh |
+
+The SC all-years count moves because the bucket's 2026 file keeps growing;
+no result moved with it. The 2026-12-26 checksums of every input file are in
+`runs/2026-12-26/inputs_sha256.txt`.
 
 Tooling: Python 3.13.18, pdftotext 24.02.0 (poppler), pandas and pyarrow for
 parquet. The HC metadata is published as parquet, but `export_index` reads
 HC data as CSV. A scratch step, not committed, wrote that CSV form with
 `parties` = `title` and `case_number` = the text of `title` before " of ".
+On 2026-12-26 that step was re-written from this description and is now in
+`runs/2026-12-26/scripts/hc_parquet_to_csv.py`; its record counts match. The
+2026-12-26 run used the same Python and pdftotext versions. `pyarrow` is
+needed to read parquet and is not listed in `pyproject.toml`.
 
 ### Reproduction check
 
@@ -96,6 +205,12 @@ HC data as CSV. A scratch step, not committed, wrote that CSV form with
 - Rerunning the RAG eval with the 1,638-record SC index (2023 and 2024) and
   with the 43,596-record SC index plus both HC indexes gives the same report
   body. On these items the results do not depend on index size.
+- 2026-12-26: with all 79 PDFs fetched into an empty cache, the RAG report
+  regenerates byte for byte apart from the provenance line
+  (`reproduce.py` says `provenance-only`). The 1,638-record index and the
+  43,620-record index plus both HC indexes again give the same body. All 24
+  rows of Appendix A match the run, and the 2026-12-09 code reproduces every
+  2026-12-09 figure on the same inputs. The transcripts are in §7.
 
 ```bash
 python -m scripts.export_index --court SC -o sc.jsonl sc2024.parquet
@@ -149,7 +264,10 @@ support judge is the only stage that produced errors:
 
 By judgment (label agreement out of items): Srikant Upadhyay 5/5, Mahanadi
 Coalfields 4/5, **Lakha Singh 2/5**, Vijay Singh 5/5, TN Medical Services
-Corp. 4/4. Lakha Singh accounts for 3 of the 5 label errors.
+Corp. ~~4/4~~ **3/4** (corrected 2026-12-26: 4/4 was the 2026-12-09 result;
+the 2026-12-18 and 2026-12-26 runs give 3/4, because CBIN-S-549 is a label
+error). The five now add up to the 19/24 above; as printed before, they added
+up to 20. Lakha Singh accounts for 3 of the 5 label errors.
 
 ### 2.2 What the held-out numbers are about
 
@@ -189,12 +307,17 @@ show that the verifier recognises real citations as lawyers write them.
 
 | label | gold | predicted | precision | recall |
 |---|---:|---:|---:|---:|
-| REAL_OK | 245 | 243 | 99% | 98% |
+| REAL_OK | 245 | ~~243~~ **247** | ~~99%~~ **98%** | ~~98%~~ **99%** |
 | FAKE_INVENTED | 241 | 207 | 98% | 84% |
 | FAKE_WRONG_CASE | 177 | 169 | 100% | 95% |
 | REAL_WRONG_PARA | 79 | 77 | 100% | 97% |
-| UNSUPPORTED | 24 | 26 | 85% | 92% |
+| UNSUPPORTED | 24 | ~~26~~ **22** | ~~85%~~ **91%** | ~~92%~~ **83%** |
 | UNVERIFIABLE | 1 | 45 | 0% | 0% |
+
+The REAL_OK and UNSUPPORTED rows were corrected on 2026-12-26. Until then
+they showed the 2026-12-09 values, which the 2026-12-18 revision had not
+updated; the corrected values come from the 2026-12-18 code and agree with
+§3.3 (E4 = 2, E6 = 4). The other rows did not change between runs.
 
 ## 3. Error analysis
 
@@ -212,7 +335,7 @@ of each item, not harness output.
 | **H2** | A real "not" in a clause that the proposition leaves out | 1 | 1 | S-541 | **CBIN-S-541**: the sentence goes on to "…was **not** entitled to the relief of specific performance". The proposition stops before that clause and is a faithful paraphrase. |
 | **H3** | An idiom read as negation | 1 | 0 | S-550 | **CBIN-S-550**: "we have **no** hesitation in holding". The recorded distortion is a dropped conjunct (one of two requirements), which the rule never caught. |
 | **H4** | The dropped-conjunct rule fires on a date year | 1 | 1 | S-538 | **CBIN-S-538**: "judgment dated 18th February, **2013** and directed…". The proposition omits the date, which is legitimate, so a faithful citation is graded PARTIAL. |
-| **H5** | Over-read: every word is covered but part of the meaning is dropped | 3 | 3 | S-535, S-542, S-549 | **CBIN-S-542**: the paragraph covers the first appeal and the second appeal. The proposition mentions only the second, and coverage is 100%, so it passes as SUPPORTS. In **CBIN-S-535** the distortion the item records ("There shall be no order as to costs") sits in the sentence after the cited paragraph, which reads faithfully, so full coverage passes it; in **CBIN-S-549** "rejected" is cited as "accepted" with every word covered. |
+| **H5** | Over-read: every word is covered but part of the meaning is dropped | 3 | 3 | S-535, S-542, S-549 | **CBIN-S-542**: the paragraph covers the first appeal and the second appeal. The proposition mentions only the second, and coverage is 100%, so it passes as SUPPORTS. In **CBIN-S-535** the distortion the item records ("There shall be no order as to costs") sits ~~in the sentence after the cited paragraph, which reads faithfully~~ **in the cited paragraph itself, as its second sentence** (corrected 2026-12-26). The negation check reads only the best-matching sentence, the first one, so it never sees that "no"; every word is covered, so it passes; in **CBIN-S-549** "rejected" is cited as "accepted" with every word covered. |
 | **H6** | A categorical overstatement graded on coverage alone | 1 | 0 | S-545 | **CBIN-S-545**: "cannot be a conclusive proof" is cited as "was **never** relevant". Both sides contain a negation, so no mismatch fires, and 78% coverage gives PARTIAL where the gold grade is DOES_NOT_SUPPORT. |
 | | **total** | **7** | **5** | | |
 
@@ -312,14 +435,25 @@ UNVERIFIABLE), run with only the set of indexes changed:
 | indexes | live agreement | court FAKE_INVENTED recall | real_candidate | Delhi HC real orders |
 |---|---:|---:|---:|---|
 | SC all + Bombay HC + Delhi HC | 602/767 | 11/11 | 200/200 | 50/50 REAL_OK |
-| SC all + Bombay HC (Delhi index dropped) | 553/767 | 11/11 | 150/200 | **43/50 judged FAKE_INVENTED**, 7 UNVERIFIABLE |
+| SC all + Bombay HC (Delhi index dropped) | 553/767 | 11/11 | 150/200 | ~~**43/50 judged FAKE_INVENTED**, 7 UNVERIFIABLE~~ **50/50 UNVERIFIABLE, 0 FAKE_INVENTED** (corrected 2026-12-26) |
 | SC all only | 300/767 | 0/11 (all UNVERIFIABLE) | 100/200 | 50/50 UNVERIFIABLE |
 
-Drop the Delhi index and 43 real Delhi HC orders are labelled invented, for
+~~Drop the Delhi index and 43 real Delhi HC orders are labelled invented, for
 example CBIN-DH-001 ("no match after 2 independent lookups", the two being SC
 and Bombay HC). The labeller counts any index that missed. It never asks
 whether that index could have held the judgment. A deployment with
-incomplete court coverage would call real judgments fabricated.
+incomplete court coverage would call real judgments fabricated.~~
+
+Corrected 2026-12-26. The struck paragraph describes the 2026-12-09 code. Since
+the court guard (`67001b4`, 2026-12-10), dropping the Delhi index leaves all
+50 real Delhi HC orders UNVERIFIABLE and none FAKE_INVENTED; CBIN-DH-001 now
+gets "no match, and no index covers court HC-Delhi". Agreement is still
+553/767, because UNVERIFIABLE is also wrong against gold REAL_OK, so the
+result still depends on which indexes are loaded. The guard only applies
+when a citation names its court. A citation that names none, such as the
+court-documented case names, still counts every index that missed as a
+lookup (§3.3), so incomplete coverage can still make a real judgment look
+fabricated there.
 
 ## 4. What this evaluation does not prove
 
@@ -363,29 +497,65 @@ incomplete court coverage would call real judgments fabricated.
 | Real-world precision for fabricated citations (the share of FAKE flags on real drafts that are right) | No sample of real drafts with known base rates. The benchmark mix is constructed, not drawn from practice. |
 | Precision and recall for UNVERIFIABLE | 1 gold item (CBIN-F-016), and it is a compound court finding mapped to UNVERIFIABLE. |
 | Whether the 22 weak items judged UNVERIFIABLE (E1) are errors | By the dataset card's own rule, the corpus cannot disprove a non-indexed SCC or AIR citation. Calling them right or wrong needs a source the repo does not have. |
-| Why CBIN-F-002 (Everest Kento Cylinders) is missing from the SC metadata | The title is not in the 43,610 records. The metadata cannot tell whether the judgment is absent from the dataset or filed under another title, and the cited spelling "Kento" may also differ from the official title. |
+| Why CBIN-F-002 (Everest Kento Cylinders) is missing from the SC metadata | The title is not in the 43,610 records of 2026-12-18, nor in the 43,620 of 2026-12-26. The metadata cannot tell whether the judgment is absent from the dataset or filed under another title, and the cited spelling "Kento" may also differ from the official title. |
 | Paragraph checks for the court-documented REAL_WRONG_PARA items (F-002, F-005) | Their text names no paragraph, and their SCC citations do not map to a judgment PDF path. |
 | Held-out results for parser, resolver or fake-detection failures | The held-out split contains none of those cases (§2.2). |
 | Comparison with an LLM support judge or a commercial checker | Not run. Out of scope for this task. |
 
-## 6. Inconsistencies found in existing docs (not edited)
+## 6. Inconsistencies found in existing docs (~~not edited~~ partly corrected 2026-12-26)
 
-None of these were changed, because public wording is out of scope here.
+~~None of these were changed, because public wording is out of scope here.~~
+Until 2026-12-26 none of these were changed. On 2026-12-26 the README and
+dataset-card lines below were corrected on a local branch, with the old
+wording struck through beside the new; the RAG report and the gold CSV are
+still as they were.
 
 - README "Results" table: "label = gold label 108/116". The committed RAG
-  report and this run both give **110/116**.
+  report and this run both give **110/116**. *Corrected in the README
+  2026-12-26.*
 - README "Grounded retrieval": "built with the 2023 and 2024 SC metadata
   (1,638 records) and fetched 74 judgment PDFs". The committed report's header
   says 782 records (2024 only) and 79 PDFs. This run shows that both index
-  sizes give the same body, so no number changes.
+  sizes give the same body, so no number changes. *Corrected in the README
+  2026-12-26.*
+- README "Results" table: "recorded paragraph text found verbatim … 39/39".
+  The committed RAG report gives **37/39**; the two misses are S-530 and
+  S-532 (§3.1 Q). *Added and corrected in the README 2026-12-26.*
+- README and `dataset_card.md`: "22 of the 74 judgments". The RAG report
+  has 79 judgments. *Corrected to 22 of 79 in both, 2026-12-26.*
+- `dataset_card.md` repeats the wrong S-535 explanation corrected in §3.1.
+  *Corrected 2026-12-26.*
 - The RAG report and `dataset_card.md` attribute S-530 and S-532 to chunking.
-  The cause is misquoted gold evidence (§3.1 Q).
+  The cause is misquoted gold evidence (§3.1 Q). *Not edited: the RAG report
+  is generated, and this was not among the 2026-12-26 corrections.*
 - README "Current limitations" says the resolver "has not been run against the
   full SC/HC metadata exports yet". This private run did that for all SC
-  years and two HC courts for 2024.
+  years and two HC courts for 2024. *Corrected in the README 2026-12-26.*
 - The task brief mentioned a `docs/eval` convention, but the repo has none.
   Eval reports live at the top level as `citebench-in_*_report.md`, so this
   file follows that pattern.
+
+## 7. Where the run output lives
+
+Every number in the tables above can be checked against the transcripts in
+`runs/2026-12-26/` in this repo, committed with this correction. That folder
+holds:
+
+- `REPRODUCE.md`: every command, in run order.
+- `harness_reports/`: the reports the harnesses wrote on 2026-12-26
+  (`rag_sc2024.md`, `rag_sc2023_2024.md`, `rag_full.md`, `live_full.md`).
+- `metrics/`: my recomputation of every figure in §2 and §3 from harness
+  output, for the current code and for the 2026-12-09 code
+  (`heldout_metrics_*.json`, `whole_benchmark_*.json`).
+- `logs/`: each command's output, numbered in run order, including the
+  item-level diff between the two codes (`09`), the Appendix A check (`15`,
+  `16`) and the Delhi and S-535 checks behind notice items 4 and 5.
+- `scripts/`: the four scripts I wrote to compute the figures, plus the two
+  small checks. None of them is part of the package.
+- `inputs_sha256.txt`, `indexes_sha256.txt`, `pdfs_sha256.txt`: checksums of
+  the downloaded metadata, the indexes built from it and the 79 PDFs. Those
+  files themselves are not committed (about 124 MB of public data plus about
+  37 MB of indexes); `REPRODUCE.md` rebuilds them.
 
 ## Appendix A: held-out per-item results (24)
 
