@@ -1,0 +1,15 @@
+CBIN-S-528 gold REAL_OK SUPPORTS
+   12-09 code: DOES_NOT_SUPPORT UNSUPPORTED | 100% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence
+   current  : SUPPORTS REAL_OK | 100% of the proposition's content words are in the paragraph
+CBIN-S-533 gold REAL_OK SUPPORTS
+   12-09 code: DOES_NOT_SUPPORT UNSUPPORTED | 100% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence
+   current  : SUPPORTS REAL_OK | 100% of the proposition's content words are in the paragraph
+CBIN-S-535 gold UNSUPPORTED DOES_NOT_SUPPORT
+   12-09 code: DOES_NOT_SUPPORT UNSUPPORTED | 100% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence
+   current  : SUPPORTS REAL_OK | 100% of the proposition's content words are in the paragraph
+CBIN-S-537 gold UNSUPPORTED PARTIAL
+   12-09 code: DOES_NOT_SUPPORT UNSUPPORTED | 80% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence
+   current  : PARTIAL UNSUPPORTED | 80% of the proposition's content words are in the paragraph; number(s) 32 not in the paragraph
+CBIN-S-549 gold UNSUPPORTED PARTIAL
+   12-09 code: DOES_NOT_SUPPORT UNSUPPORTED | 100% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence
+   current  : SUPPORTS REAL_OK | 100% of the proposition's content words are in the paragraph

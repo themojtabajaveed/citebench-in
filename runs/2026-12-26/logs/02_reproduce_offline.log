@@ -1,0 +1,5 @@
+      identical  citebench-in_verifier_eval_report.md         0.28s  labelling (recorded evidence -> RuleLabeller)
+      identical  citebench-in_live_eval_report.md             2.66s  retrieval (parser + resolver on fixture indexes)
+      identical  tests/fixtures/entailment_conformance.json   0.62s  entailment verifier (judge_support conformance cases)
+        skipped  citebench-in_rag_eval_report.md  (needs --rag-sc; data not in repo)
+total 3.71s

@@ -1,0 +1,8 @@
+      identical  tests/fixtures/entailment_conformance.json   1.24s  entailment verifier (judge_support conformance cases)
+provenance-only  citebench-in_rag_eval_report.md              1.38s  grounded retrieval + verdict (RAG, offline cache)
+--- committed/citebench-in_rag_eval_report.md
++++ regenerated/citebench-in_rag_eval_report.md
+@@ -11 +11 @@
+-Items that name a paragraph: 116. Judgment text retrieved: 116/116 (100%), from 79 distinct judgment PDFs (35 fetched from the mirror in this run, the rest from the local cache). All metrics below are over the items with text unless stated.
++Items that name a paragraph: 116. Judgment text retrieved: 116/116 (100%), from 79 distinct judgment PDFs (0 fetched from the mirror in this run, the rest from the local cache). All metrics below are over the items with text unless stated.
+total 8.26s

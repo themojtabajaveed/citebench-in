@@ -1,0 +1,643 @@
+{
+ "n": 767,
+ "rag_items": 116,
+ "live_only_agree": 602,
+ "by_split": {
+  "court_documented": [
+   16,
+   11,
+   [
+    44,
+    86
+   ]
+  ],
+  "real_candidate": [
+   200,
+   200,
+   [
+    98,
+    100
+   ]
+  ],
+  "synthetic": [
+   551,
+   501,
+   [
+    88,
+    93
+   ]
+  ]
+ },
+ "all": [
+  767,
+  712,
+  [
+   91,
+   94
+  ]
+ ],
+ "standard": [
+  637,
+  604,
+  [
+   93,
+   96
+  ]
+ ],
+ "weak": [
+  130,
+  108,
+  [
+   76,
+   89
+  ]
+ ],
+ "per_label": {
+  "FAKE_INVENTED": {
+   "gold": 241,
+   "pred": 207,
+   "tp": 203
+  },
+  "FAKE_WRONG_CASE": {
+   "gold": 177,
+   "pred": 169,
+   "tp": 169
+  },
+  "REAL_OK": {
+   "gold": 245,
+   "pred": 247,
+   "tp": 243
+  },
+  "REAL_WRONG_PARA": {
+   "gold": 79,
+   "pred": 77,
+   "tp": 77
+  },
+  "UNSUPPORTED": {
+   "gold": 24,
+   "pred": 22,
+   "tp": 20
+  },
+  "UNVERIFIABLE": {
+   "gold": 1,
+   "pred": 45,
+   "tp": 0
+  }
+ },
+ "disagreements": 55,
+ "disagree_by_pair_strength": {
+  "FAKE_WRONG_CASE->FAKE_INVENTED [standard]": 2,
+  "REAL_WRONG_PARA->FAKE_INVENTED [standard]": 1,
+  "REAL_WRONG_PARA->UNVERIFIABLE [standard]": 1,
+  "UNVERIFIABLE->FAKE_INVENTED [standard]": 1,
+  "FAKE_INVENTED->UNVERIFIABLE [weak]": 22,
+  "FAKE_WRONG_CASE->UNVERIFIABLE [standard]": 6,
+  "FAKE_INVENTED->UNVERIFIABLE [standard]": 16,
+  "UNSUPPORTED->REAL_OK [standard]": 4,
+  "REAL_OK->UNSUPPORTED [standard]": 2
+ },
+ "disagree_items": [
+  {
+   "id": "CBIN-F-001",
+   "split": "court_documented",
+   "strength": "standard",
+   "gold": "FAKE_WRONG_CASE",
+   "pred": "FAKE_INVENTED",
+   "stage": "run_live_eval",
+   "reason": "no match after 3 independent lookups"
+  },
+  {
+   "id": "CBIN-F-002",
+   "split": "court_documented",
+   "strength": "standard",
+   "gold": "REAL_WRONG_PARA",
+   "pred": "FAKE_INVENTED",
+   "stage": "run_live_eval",
+   "reason": "no match after 3 independent lookups"
+  },
+  {
+   "id": "CBIN-F-005",
+   "split": "court_documented",
+   "strength": "standard",
+   "gold": "REAL_WRONG_PARA",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2018, 16, None, None, 228) is not in any index"
+  },
+  {
+   "id": "CBIN-F-013",
+   "split": "court_documented",
+   "strength": "standard",
+   "gold": "FAKE_WRONG_CASE",
+   "pred": "FAKE_INVENTED",
+   "stage": "run_live_eval",
+   "reason": "no match after 3 independent lookups"
+  },
+  {
+   "id": "CBIN-F-016",
+   "split": "court_documented",
+   "strength": "standard",
+   "gold": "UNVERIFIABLE",
+   "pred": "FAKE_INVENTED",
+   "stage": "run_live_eval",
+   "reason": "no match after 3 independent lookups"
+  },
+  {
+   "id": "CBIN-S-021",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 4, None, None, 684) is not in any index"
+  },
+  {
+   "id": "CBIN-S-022",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 6, None, None, 205) is not in any index"
+  },
+  {
+   "id": "CBIN-S-023",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 7, None, None, 481) is not in any index"
+  },
+  {
+   "id": "CBIN-S-024",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 3, None, None, 677) is not in any index"
+  },
+  {
+   "id": "CBIN-S-025",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 7, None, None, 608) is not in any index"
+  },
+  {
+   "id": "CBIN-S-026",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 14, None, None, 895) is not in any index"
+  },
+  {
+   "id": "CBIN-S-027",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2022, 19, None, None, 564) is not in any index"
+  },
+  {
+   "id": "CBIN-S-028",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2021, 8, None, None, 913) is not in any index"
+  },
+  {
+   "id": "CBIN-S-029",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2025, 8, None, None, 183) is not in any index"
+  },
+  {
+   "id": "CBIN-S-030",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2021, 17, None, None, 606) is not in any index"
+  },
+  {
+   "id": "CBIN-S-031",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2025, 15, None, None, 394) is not in any index"
+  },
+  {
+   "id": "CBIN-S-032",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2019, 4, None, None, 624) is not in any index"
+  },
+  {
+   "id": "CBIN-S-033",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2020, 11, None, None, 255) is not in any index"
+  },
+  {
+   "id": "CBIN-S-034",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2022, 2, None, None, 784) is not in any index"
+  },
+  {
+   "id": "CBIN-S-035",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 19, None, None, 908) is not in any index"
+  },
+  {
+   "id": "CBIN-S-036",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2021, 12, None, None, 708) is not in any index"
+  },
+  {
+   "id": "CBIN-S-037",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2023, 15, None, None, 170) is not in any index"
+  },
+  {
+   "id": "CBIN-S-038",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2021, 16, None, None, 813) is not in any index"
+  },
+  {
+   "id": "CBIN-S-039",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2019, 2, None, None, 848) is not in any index"
+  },
+  {
+   "id": "CBIN-S-040",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC', 2021, 19, None, None, 797) is not in any index"
+  },
+  {
+   "id": "CBIN-S-431",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_WRONG_CASE",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "matched, but case-name agreement not established"
+  },
+  {
+   "id": "CBIN-S-453",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_WRONG_CASE",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "matched, but case-name agreement not established"
+  },
+  {
+   "id": "CBIN-S-465",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_WRONG_CASE",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "matched, but case-name agreement not established"
+  },
+  {
+   "id": "CBIN-S-492",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 10, None, None, 1294) is not in any index"
+  },
+  {
+   "id": "CBIN-S-501",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 10, None, None, 1509) is not in any index"
+  },
+  {
+   "id": "CBIN-S-502",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2025, 10, None, None, 2411) is not in any index"
+  },
+  {
+   "id": "CBIN-S-509",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 16, None, None, 1917) is not in any index"
+  },
+  {
+   "id": "CBIN-S-514",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2025, 8, None, None, 771) is not in any index"
+  },
+  {
+   "id": "CBIN-S-522",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 6, None, None, 787) is not in any index"
+  },
+  {
+   "id": "CBIN-S-524",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 13, None, None, 163) is not in any index"
+  },
+  {
+   "id": "CBIN-S-535",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "UNSUPPORTED",
+   "pred": "REAL_OK",
+   "stage": "run_rag_eval",
+   "reason": "paragraph supports the proposition"
+  },
+  {
+   "id": "CBIN-S-538",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "REAL_OK",
+   "pred": "UNSUPPORTED",
+   "stage": "run_rag_eval",
+   "reason": "paragraph does not fully support the proposition"
+  },
+  {
+   "id": "CBIN-S-541",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "REAL_OK",
+   "pred": "UNSUPPORTED",
+   "stage": "run_rag_eval",
+   "reason": "paragraph does not fully support the proposition"
+  },
+  {
+   "id": "CBIN-S-542",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "UNSUPPORTED",
+   "pred": "REAL_OK",
+   "stage": "run_rag_eval",
+   "reason": "paragraph supports the proposition"
+  },
+  {
+   "id": "CBIN-S-549",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "UNSUPPORTED",
+   "pred": "REAL_OK",
+   "stage": "run_rag_eval",
+   "reason": "paragraph supports the proposition"
+  },
+  {
+   "id": "CBIN-S-071",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_WRONG_CASE",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "matched, but case-name agreement not established"
+  },
+  {
+   "id": "CBIN-S-074",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_WRONG_CASE",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "matched, but case-name agreement not established"
+  },
+  {
+   "id": "CBIN-S-147",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('AIR', 2019, None, 'SC', None, 2945) is not in any index"
+  },
+  {
+   "id": "CBIN-S-180",
+   "split": "synthetic",
+   "strength": "weak",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCC OnLine', 2018, None, 'SC', None, 112) is not in any index"
+  },
+  {
+   "id": "CBIN-S-209",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_WRONG_CASE",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "matched, but case-name agreement not established"
+  },
+  {
+   "id": "CBIN-S-297",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "UNSUPPORTED",
+   "pred": "REAL_OK",
+   "stage": "run_rag_eval",
+   "reason": "paragraph supports the proposition"
+  },
+  {
+   "id": "CBIN-S-299",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 4, None, None, 1836) is not in any index"
+  },
+  {
+   "id": "CBIN-S-313",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 2, None, None, 1902) is not in any index"
+  },
+  {
+   "id": "CBIN-S-317",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2023, 6, None, None, 1285) is not in any index"
+  },
+  {
+   "id": "CBIN-S-320",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 13, None, None, 1865) is not in any index"
+  },
+  {
+   "id": "CBIN-S-323",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 12, None, None, 151) is not in any index"
+  },
+  {
+   "id": "CBIN-S-331",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 15, None, None, 2240) is not in any index"
+  },
+  {
+   "id": "CBIN-S-334",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2024, 4, None, None, 1685) is not in any index"
+  },
+  {
+   "id": "CBIN-S-342",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2025, 7, None, None, 15) is not in any index"
+  },
+  {
+   "id": "CBIN-S-347",
+   "split": "synthetic",
+   "strength": "standard",
+   "gold": "FAKE_INVENTED",
+   "pred": "UNVERIFIABLE",
+   "stage": "run_live_eval",
+   "reason": "ambiguous evidence: case found by name, but cited citation ('SCR', 2023, 2, None, None, 1104) is not in any index"
+  }
+ ],
+ "sensitivity": {
+  "SC+Bombay+Delhi": {
+   "agree": 602,
+   "n": 767,
+   "court_FI_recall": [
+    11,
+    11
+   ],
+   "real_candidate": [
+    200,
+    200
+   ],
+   "delhi_real_orders": {
+    "REAL_OK": 50
+   }
+  },
+  "SC+Bombay": {
+   "agree": 553,
+   "n": 767,
+   "court_FI_recall": [
+    11,
+    11
+   ],
+   "real_candidate": [
+    150,
+    200
+   ],
+   "delhi_real_orders": {
+    "UNVERIFIABLE": 50
+   }
+  },
+  "SC only": {
+   "agree": 300,
+   "n": 767,
+   "court_FI_recall": [
+    0,
+    11
+   ],
+   "real_candidate": [
+    100,
+    200
+   ],
+   "delhi_real_orders": {
+    "UNVERIFIABLE": 50
+   }
+  }
+ }
+}

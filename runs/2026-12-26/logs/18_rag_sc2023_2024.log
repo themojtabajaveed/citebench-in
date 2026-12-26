@@ -1,0 +1,23 @@
+# export_index, SC 2023 + 2024
+wrote 1638 records to ../../work/sc_2023_2024.jsonl (court SC)
+  sc2023.parquet: 856 rows, 856 written, 0 skipped (no title)
+    key citation: 856 indexed (of 856 non-empty)
+    key case_id: 856 indexed (of 856 non-empty)
+    key cnr: 856 indexed (of 856 non-empty)
+  sc2024.parquet: 782 rows, 782 written, 0 skipped (no title)
+    key citation: 782 indexed (of 782 non-empty)
+    key case_id: 745 indexed (of 745 non-empty)
+    key cnr: 782 indexed (of 782 non-empty)
+# run_rag_eval --offline with that index
+CBIN-S-297: REAL_OK
+CBIN-S-298: UNSUPPORTED
+wrote ../../work/rag_sc2023_2024.md
+# diff against rag_sc2024.md
+9c9
+< | sc | sc.jsonl | 782 |
+---
+> | sc_2023_2024 | sc_2023_2024.jsonl | 1638 |
+11c11
+< Items that name a paragraph: 116. Judgment text retrieved: 116/116 (100%), from 79 distinct judgment PDFs (79 fetched from the mirror in this run, the rest from the local cache). All metrics below are over the items with text unless stated.
+---
+> Items that name a paragraph: 116. Judgment text retrieved: 116/116 (100%), from 79 distinct judgment PDFs (0 fetched from the mirror in this run, the rest from the local cache). All metrics below are over the items with text unless stated.

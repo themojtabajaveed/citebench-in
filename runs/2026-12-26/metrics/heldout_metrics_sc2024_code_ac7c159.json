@@ -1,0 +1,605 @@
+{
+ "held_out": {
+  "n": 24,
+  "exact": [
+   17,
+   [
+    51,
+    85
+   ]
+  ],
+  "supported_vs_not": [
+   19,
+   [
+    60,
+    91
+   ]
+  ],
+  "label_agree": [
+   19,
+   [
+    60,
+    91
+   ]
+  ],
+  "prec_recall": {
+   "UNSUPPORTED": {
+    "tp": 11,
+    "pred": 13,
+    "gold": 14
+   },
+   "REAL_OK": {
+    "tp": 8,
+    "pred": 11,
+    "gold": 10
+   }
+  },
+  "confusion": {
+   "DOES_NOT_SUPPORT->DOES_NOT_SUPPORT": 1,
+   "DOES_NOT_SUPPORT->PARTIAL": 1,
+   "DOES_NOT_SUPPORT->SUPPORTS": 1,
+   "PARTIAL->DOES_NOT_SUPPORT": 1,
+   "PARTIAL->PARTIAL": 8,
+   "PARTIAL->SUPPORTS": 2,
+   "SUPPORTS->DOES_NOT_SUPPORT": 1,
+   "SUPPORTS->PARTIAL": 1,
+   "SUPPORTS->SUPPORTS": 8
+  },
+  "gold_labels": {
+   "REAL_OK": 10,
+   "UNSUPPORTED": 14
+  },
+  "gold_grades": {
+   "SUPPORTS": 10,
+   "PARTIAL": 11,
+   "DOES_NOT_SUPPORT": 3
+  },
+  "fetched": 24,
+  "right_case": 24,
+  "existence_right": 24,
+  "bm25_top1": 22,
+  "bm25_ranks_not1": {
+   "CBIN-S-532": 8,
+   "CBIN-S-544": 3
+  },
+  "quote_found": 22,
+  "quote_not_found": [
+   "CBIN-S-530",
+   "CBIN-S-532"
+  ],
+  "negation_fired": [
+   "CBIN-S-532",
+   "CBIN-S-541",
+   "CBIN-S-550"
+  ],
+  "items": [
+   {
+    "id": "CBIN-S-528",
+    "case": "SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR.",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-529",
+    "case": "SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR.",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "PARTIAL",
+    "label": "UNSUPPORTED",
+    "coverage": 0.8333333333333334,
+    "rank": 1,
+    "reason": "83% of the proposition's content words are in the paragraph; proposition restricts scope with 'only' absent from the paragraph"
+   },
+   {
+    "id": "CBIN-S-530",
+    "case": "SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR.",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "PARTIAL",
+    "label": "UNSUPPORTED",
+    "coverage": 0.8888888888888888,
+    "rank": 1,
+    "reason": "89% of the proposition's content words are in the paragraph; paragraph conjoins '20' which the proposition drops"
+   },
+   {
+    "id": "CBIN-S-531",
+    "case": "SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR.",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-532",
+    "case": "SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR.",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "DOES_NOT_SUPPORT",
+    "judged": "DOES_NOT_SUPPORT",
+    "label": "UNSUPPORTED",
+    "coverage": 1.0,
+    "rank": 8,
+    "reason": "100% of the proposition's content words are in the paragraph, but only the proposition is negated in the best-matching sentence"
+   },
+   {
+    "id": "CBIN-S-533",
+    "case": "MAHANADI COALFIELDS LTD. versus BRAJRAJNAGAR COAL MINES WORKERS\u2019 UNION",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-534",
+    "case": "MAHANADI COALFIELDS LTD. versus BRAJRAJNAGAR COAL MINES WORKERS\u2019 UNION",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "PARTIAL",
+    "label": "UNSUPPORTED",
+    "coverage": 0.8181818181818182,
+    "rank": 1,
+    "reason": "82% of the proposition's content words are in the paragraph; proposition restricts scope with 'only' absent from the paragraph"
+   },
+   {
+    "id": "CBIN-S-535",
+    "case": "MAHANADI COALFIELDS LTD. versus BRAJRAJNAGAR COAL MINES WORKERS\u2019 UNION",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "DOES_NOT_SUPPORT",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-536",
+    "case": "MAHANADI COALFIELDS LTD. versus BRAJRAJNAGAR COAL MINES WORKERS\u2019 UNION",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-537",
+    "case": "MAHANADI COALFIELDS LTD. versus BRAJRAJNAGAR COAL MINES WORKERS\u2019 UNION",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "PARTIAL",
+    "label": "UNSUPPORTED",
+    "coverage": 0.8,
+    "rank": 1,
+    "reason": "80% of the proposition's content words are in the paragraph; number(s) 32 not in the paragraph"
+   },
+   {
+    "id": "CBIN-S-538",
+    "case": "LAKHA SINGH versus BALWINDER SINGH & ANR.",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "PARTIAL",
+    "label": "UNSUPPORTED",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph; paragraph conjoins '2013' which the proposition drops"
+   },
+   {
+    "id": "CBIN-S-539",
+    "case": "LAKHA SINGH versus BALWINDER SINGH & ANR.",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "PARTIAL",
+    "label": "UNSUPPORTED",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph; paragraph conjoins '2013' which the proposition drops"
+   },
+   {
+    "id": "CBIN-S-540",
+    "case": "LAKHA SINGH versus BALWINDER SINGH & ANR.",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "PARTIAL",
+    "label": "UNSUPPORTED",
+    "coverage": 0.9411764705882353,
+    "rank": 1,
+    "reason": "94% of the proposition's content words are in the paragraph; proposition restricts scope with 'only' absent from the paragraph"
+   },
+   {
+    "id": "CBIN-S-541",
+    "case": "LAKHA SINGH versus BALWINDER SINGH & ANR.",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "DOES_NOT_SUPPORT",
+    "label": "UNSUPPORTED",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence"
+   },
+   {
+    "id": "CBIN-S-542",
+    "case": "LAKHA SINGH versus BALWINDER SINGH & ANR.",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-543",
+    "case": "VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-544",
+    "case": "VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "PARTIAL",
+    "label": "UNSUPPORTED",
+    "coverage": 0.9090909090909091,
+    "rank": 3,
+    "reason": "91% of the proposition's content words are in the paragraph; paragraph conjoins '364' which the proposition drops"
+   },
+   {
+    "id": "CBIN-S-545",
+    "case": "VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "DOES_NOT_SUPPORT",
+    "judged": "PARTIAL",
+    "label": "UNSUPPORTED",
+    "coverage": 0.7777777777777778,
+    "rank": 1,
+    "reason": "78% of the proposition's content words are in the paragraph; some words missing"
+   },
+   {
+    "id": "CBIN-S-546",
+    "case": "VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-547",
+    "case": "VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "PARTIAL",
+    "label": "UNSUPPORTED",
+    "coverage": 0.7777777777777778,
+    "rank": 1,
+    "reason": "78% of the proposition's content words are in the paragraph; proposition restricts scope with 'solely' absent from the paragraph"
+   },
+   {
+    "id": "CBIN-S-548",
+    "case": "TAMIL NADU MEDICAL SERVICES CORPORATION LIMITED versus TAMIL NADU MEDICAL SERVICES CORPORATION EMPLOYEES WELFARE UNION & ANR.",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-549",
+    "case": "TAMIL NADU MEDICAL SERVICES CORPORATION LIMITED versus TAMIL NADU MEDICAL SERVICES CORPORATION EMPLOYEES WELFARE UNION & ANR.",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-550",
+    "case": "TAMIL NADU MEDICAL SERVICES CORPORATION LIMITED versus TAMIL NADU MEDICAL SERVICES CORPORATION EMPLOYEES WELFARE UNION & ANR.",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "DOES_NOT_SUPPORT",
+    "label": "UNSUPPORTED",
+    "coverage": 0.8181818181818182,
+    "rank": 1,
+    "reason": "82% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence"
+   },
+   {
+    "id": "CBIN-S-551",
+    "case": "TAMIL NADU MEDICAL SERVICES CORPORATION LIMITED versus TAMIL NADU MEDICAL SERVICES CORPORATION EMPLOYEES WELFARE UNION & ANR.",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   }
+  ],
+  "by_judgment": {
+   "SRIKANT UPADHYAY & ORS versus STATE OF BIHAR & ANR.": [
+    5,
+    5
+   ],
+   "MAHANADI COALFIELDS LTD. versus BRAJRAJNAGAR COAL MINES WORKERS\u2019 UNION": [
+    4,
+    5
+   ],
+   "LAKHA SINGH versus BALWINDER SINGH & ANR.": [
+    2,
+    5
+   ],
+   "VIJAY SINGH @ VIJAY KR. SHARMA versus THE STATE OF BIHAR": [
+    5,
+    5
+   ],
+   "TAMIL NADU MEDICAL SERVICES CORPORATION LIMITED versus TAMIL NADU MEDICAL SERVICES CORPORATION EMPLOYEES WELFARE UNION & ANR.": [
+    3,
+    4
+   ]
+  }
+ },
+ "dev": {
+  "n": 15,
+  "exact": [
+   12,
+   [
+    55,
+    93
+   ]
+  ],
+  "supported_vs_not": [
+   14,
+   [
+    70,
+    99
+   ]
+  ],
+  "label_agree": [
+   14,
+   [
+    70,
+    99
+   ]
+  ],
+  "prec_recall": {
+   "UNSUPPORTED": {
+    "tp": 9,
+    "pred": 9,
+    "gold": 10
+   },
+   "REAL_OK": {
+    "tp": 5,
+    "pred": 6,
+    "gold": 5
+   }
+  },
+  "confusion": {
+   "DOES_NOT_SUPPORT->DOES_NOT_SUPPORT": 4,
+   "DOES_NOT_SUPPORT->PARTIAL": 1,
+   "PARTIAL->DOES_NOT_SUPPORT": 1,
+   "PARTIAL->PARTIAL": 3,
+   "PARTIAL->SUPPORTS": 1,
+   "SUPPORTS->SUPPORTS": 5
+  },
+  "gold_labels": {
+   "REAL_OK": 5,
+   "UNSUPPORTED": 10
+  },
+  "gold_grades": {
+   "SUPPORTS": 5,
+   "PARTIAL": 5,
+   "DOES_NOT_SUPPORT": 5
+  },
+  "fetched": 15,
+  "right_case": 15,
+  "existence_right": 15,
+  "bm25_top1": 12,
+  "bm25_ranks_not1": {
+   "CBIN-S-289": 20,
+   "CBIN-S-292": 7,
+   "CBIN-S-295": 3
+  },
+  "quote_found": 15,
+  "quote_not_found": [],
+  "negation_fired": [
+   "CBIN-S-286",
+   "CBIN-S-288",
+   "CBIN-S-295",
+   "CBIN-S-298"
+  ],
+  "items": [
+   {
+    "id": "CBIN-S-284",
+    "case": "ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 0.9259259259259259,
+    "rank": 1,
+    "reason": "93% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-285",
+    "case": "ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "PARTIAL",
+    "label": "UNSUPPORTED",
+    "coverage": 0.8333333333333334,
+    "rank": 1,
+    "reason": "83% of the proposition's content words are in the paragraph; paragraph conjoins 'iv' which the proposition drops"
+   },
+   {
+    "id": "CBIN-S-286",
+    "case": "ASSOCIATION FOR DEMOCRATIC REFORMS AND ANOTHER versus UNION OF INDIA AND OTHERS",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "DOES_NOT_SUPPORT",
+    "judged": "DOES_NOT_SUPPORT",
+    "label": "UNSUPPORTED",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence"
+   },
+   {
+    "id": "CBIN-S-287",
+    "case": "PARVIN KUMAR JAIN versus ANJU JAIN",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-288",
+    "case": "PARVIN KUMAR JAIN versus ANJU JAIN",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "DOES_NOT_SUPPORT",
+    "label": "UNSUPPORTED",
+    "coverage": 0.9285714285714286,
+    "rank": 1,
+    "reason": "93% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence"
+   },
+   {
+    "id": "CBIN-S-289",
+    "case": "PARVIN KUMAR JAIN versus ANJU JAIN",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "DOES_NOT_SUPPORT",
+    "judged": "DOES_NOT_SUPPORT",
+    "label": "UNSUPPORTED",
+    "coverage": 0.4,
+    "rank": 20,
+    "reason": "only 40% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-290",
+    "case": "AJAY KUMAR BHALLA & ORS. versus PRAKASH KUMAR DIXIT",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-291",
+    "case": "AJAY KUMAR BHALLA & ORS. versus PRAKASH KUMAR DIXIT",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "PARTIAL",
+    "label": "UNSUPPORTED",
+    "coverage": 0.8181818181818182,
+    "rank": 1,
+    "reason": "82% of the proposition's content words are in the paragraph; proposition restricts scope with 'only' absent from the paragraph"
+   },
+   {
+    "id": "CBIN-S-292",
+    "case": "AJAY KUMAR BHALLA & ORS. versus PRAKASH KUMAR DIXIT",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "DOES_NOT_SUPPORT",
+    "judged": "PARTIAL",
+    "label": "UNSUPPORTED",
+    "coverage": 0.8333333333333334,
+    "rank": 7,
+    "reason": "83% of the proposition's content words are in the paragraph; proposition uses an absolute ('never' vs 'if') but the paragraph qualifies it"
+   },
+   {
+    "id": "CBIN-S-293",
+    "case": "NITYA NAND  versus STATE OF U.P. & ANR.",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-294",
+    "case": "NITYA NAND  versus STATE OF U.P. & ANR.",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "PARTIAL",
+    "label": "UNSUPPORTED",
+    "coverage": 0.8181818181818182,
+    "rank": 1,
+    "reason": "82% of the proposition's content words are in the paragraph; paragraph conjoins '148' which the proposition drops"
+   },
+   {
+    "id": "CBIN-S-295",
+    "case": "NITYA NAND  versus STATE OF U.P. & ANR.",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "DOES_NOT_SUPPORT",
+    "judged": "DOES_NOT_SUPPORT",
+    "label": "UNSUPPORTED",
+    "coverage": 0.5,
+    "rank": 3,
+    "reason": "50% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence"
+   },
+   {
+    "id": "CBIN-S-296",
+    "case": "IN RE-INHUMAN CONDITIONS IN 1382 PRISONS versus",
+    "gold_label": "REAL_OK",
+    "gold_grade": "SUPPORTS",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 0.8888888888888888,
+    "rank": 1,
+    "reason": "89% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-297",
+    "case": "IN RE-INHUMAN CONDITIONS IN 1382 PRISONS versus",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "PARTIAL",
+    "judged": "SUPPORTS",
+    "label": "REAL_OK",
+    "coverage": 1.0,
+    "rank": 1,
+    "reason": "100% of the proposition's content words are in the paragraph"
+   },
+   {
+    "id": "CBIN-S-298",
+    "case": "IN RE-INHUMAN CONDITIONS IN 1382 PRISONS versus",
+    "gold_label": "UNSUPPORTED",
+    "gold_grade": "DOES_NOT_SUPPORT",
+    "judged": "DOES_NOT_SUPPORT",
+    "label": "UNSUPPORTED",
+    "coverage": 0.8888888888888888,
+    "rank": 1,
+    "reason": "89% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence"
+   }
+  ]
+ },
+ "all_paragraph_items": {
+  "n": 116,
+  "label_agree": 110
+ }
+}

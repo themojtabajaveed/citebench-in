@@ -1,0 +1,146 @@
+{
+ "n": 767,
+ "rag_items": 116,
+ "live_only_agree": 602,
+ "by_split": {
+  "court_documented": [
+   16,
+   11,
+   [
+    44,
+    86
+   ]
+  ],
+  "real_candidate": [
+   200,
+   200,
+   [
+    98,
+    100
+   ]
+  ],
+  "synthetic": [
+   551,
+   501,
+   [
+    88,
+    93
+   ]
+  ]
+ },
+ "all": [
+  767,
+  712,
+  [
+   91,
+   94
+  ]
+ ],
+ "standard": [
+  637,
+  604,
+  [
+   93,
+   96
+  ]
+ ],
+ "weak": [
+  130,
+  108,
+  [
+   76,
+   89
+  ]
+ ],
+ "per_label": {
+  "FAKE_INVENTED": {
+   "gold": 241,
+   "pred": 207,
+   "tp": 203
+  },
+  "FAKE_WRONG_CASE": {
+   "gold": 177,
+   "pred": 169,
+   "tp": 169
+  },
+  "REAL_OK": {
+   "gold": 245,
+   "pred": 247,
+   "tp": 243
+  },
+  "REAL_WRONG_PARA": {
+   "gold": 79,
+   "pred": 77,
+   "tp": 77
+  },
+  "UNSUPPORTED": {
+   "gold": 24,
+   "pred": 22,
+   "tp": 20
+  },
+  "UNVERIFIABLE": {
+   "gold": 1,
+   "pred": 45,
+   "tp": 0
+  }
+ },
+ "disagreements": 55,
+ "disagree_by_pair_strength": {
+  "FAKE_WRONG_CASE->FAKE_INVENTED [standard]": 2,
+  "REAL_WRONG_PARA->FAKE_INVENTED [standard]": 1,
+  "REAL_WRONG_PARA->UNVERIFIABLE [standard]": 1,
+  "UNVERIFIABLE->FAKE_INVENTED [standard]": 1,
+  "FAKE_INVENTED->UNVERIFIABLE [weak]": 22,
+  "FAKE_WRONG_CASE->UNVERIFIABLE [standard]": 6,
+  "FAKE_INVENTED->UNVERIFIABLE [standard]": 16,
+  "UNSUPPORTED->REAL_OK [standard]": 4,
+  "REAL_OK->UNSUPPORTED [standard]": 2
+ },
+ "sensitivity": {
+  "SC+Bombay+Delhi": {
+   "agree": 602,
+   "n": 767,
+   "court_FI_recall": [
+    11,
+    11
+   ],
+   "real_candidate": [
+    200,
+    200
+   ],
+   "delhi_real_orders": {
+    "REAL_OK": 50
+   }
+  },
+  "SC+Bombay": {
+   "agree": 553,
+   "n": 767,
+   "court_FI_recall": [
+    11,
+    11
+   ],
+   "real_candidate": [
+    150,
+    200
+   ],
+   "delhi_real_orders": {
+    "UNVERIFIABLE": 50
+   }
+  },
+  "SC only": {
+   "agree": 300,
+   "n": 767,
+   "court_FI_recall": [
+    0,
+    11
+   ],
+   "real_candidate": [
+    100,
+    200
+   ],
+   "delhi_real_orders": {
+    "UNVERIFIABLE": 50
+   }
+  }
+ }
+}
