@@ -14,11 +14,12 @@ one, with the dates, and the second correction notice lists every one.
 Wherever a claim rests on my own reading of an item rather than on harness
 output, the text says so.
 
-## Read this first: 3 of the 14 distorted propositions pass as fine
+## Read this first: ~~3~~ **1** of the 14 distorted propositions pass as fine
 
 The held-out set has 14 citations that misstate what the cited paragraph
-says. **The checker labels 3 of those 14 as fine** (REAL_OK, meaning the
-paragraph supports the proposition): CBIN-S-535, CBIN-S-542 and CBIN-S-549.
+says. **The checker labels ~~3~~ 1 of those 14 as fine** (REAL_OK, meaning the
+paragraph supports the proposition): ~~CBIN-S-535, CBIN-S-542 and CBIN-S-549~~
+**CBIN-S-542** (corrected 2026-12-27: the two support rules published in this commit, negation in another sentence and a number moved to another clause, move CBIN-S-535 to DOES_NOT_SUPPORT and CBIN-S-549 to PARTIAL, their gold grades).
 **Before the negation fix it labelled 1 of the 14 as fine** (CBIN-S-542, in
 the 2026-12-09 run).
 
@@ -231,16 +232,23 @@ treat any single point estimate with caution.
 
 | measure | HELD-OUT (batch 13) | DEV (batch 7), for contrast |
 |---|---:|---:|
-| exact support grade | **17/24 (71%)**, 95% CI 51–85% | 12/15 (80%), 55–93% |
-| supported vs not (SUPPORTS vs PARTIAL/DOES_NOT_SUPPORT) | **19/24 (79%)**, 60–91% | 14/15 (93%), 70–99% |
-| pipeline label = gold label | **19/24 (79%)**, 60–91% | 14/15 (93%), 70–99% |
-| UNSUPPORTED: precision / recall | 11/13 (85%) / 11/14 (79%) | 9/9 (100%) / 9/10 (90%) |
-| REAL_OK (controls): precision / recall | 8/11 (73%) / 8/10 (80%) | 5/6 (83%) / 5/5 (100%) |
+| exact support grade | ~~**17/24 (71%)**, 95% CI 51–85%~~ **19/24 (79%)**, 95% CI 60–91% | 12/15 (80%), 55–93% |
+| supported vs not (SUPPORTS vs PARTIAL/DOES_NOT_SUPPORT) | ~~**19/24 (79%)**, 60–91%~~ **21/24 (88%)**, 69–96% | 14/15 (93%), 70–99% |
+| pipeline label = gold label | ~~**19/24 (79%)**, 60–91%~~ **21/24 (88%)**, 69–96% | 14/15 (93%), 70–99% |
+| UNSUPPORTED: precision / recall | ~~11/13 (85%) / 11/14 (79%)~~ **13/15 (87%) / 13/14 (93%)** | 9/9 (100%) / 9/10 (90%) |
+| REAL_OK (controls): precision / recall | ~~8/11 (73%) / 8/10 (80%)~~ **8/9 (89%) / 8/10 (80%)** | 5/6 (83%) / 5/5 (100%) |
 | label right **and** the deciding rule matches the recorded distortion (my audit, §3.1) | **16/24 (67%)** | not audited |
 
-The held-out score is at or below the DEV score on every measure. The errors
+~~The held-out score is at or below the DEV score on every measure.~~
+**The held-out score is below the DEV score on every measure except
+UNSUPPORTED recall and REAL_OK precision** (corrected 2026-12-27, from the
+same two rules). The errors
 run in both directions: the verifier flagged 2 of the 10 faithful controls as
-UNSUPPORTED and passed 3 of the 14 distortions as REAL_OK.
+UNSUPPORTED and passed ~~3~~ **1** of the 14 distortions as REAL_OK.
+
+The struck figures in this table are the 2026-12-18 run's (corrected 2026-12-27: the two support rules published in this commit, negation in another sentence and a number moved to another clause, move CBIN-S-535 to DOES_NOT_SUPPORT and CBIN-S-549 to PARTIAL, their gold grades). The
+confusion matrix, the error analysis and the appendices below still record
+the 2026-12-18 run.
 
 Held-out confusion matrix (gold grade in rows, judged grade in columns):
 

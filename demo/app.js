@@ -11,8 +11,10 @@
   var RULES = [
     ["low_coverage", "Coverage under 50%", "DOES_NOT_SUPPORT"],
     ["negation_mismatch", "Negation on one side only", "DOES_NOT_SUPPORT"],
+    ["negation_other_sentence", "Negation in another sentence", "DOES_NOT_SUPPORT"],
     ["scope_restricted", "Scope restrictor the passage lacks", "PARTIAL"],
     ["absolute_vs_conditional", "Absolute claim, conditional passage", "PARTIAL"],
+    ["number_predicate", "Number moved to another clause", "PARTIAL"],
     ["dropped_conjunct", "Conjoined number dropped", "PARTIAL"],
     ["partial_coverage", "Coverage under 80% or a number missing", "PARTIAL"],
     ["supports", "Otherwise", "SUPPORTS"]
@@ -39,7 +41,13 @@
     negation_mismatch: "Only one side is negated in the best-matching sentence. The passage may say the " +
       "opposite of the claim, so the rules refuse to call it support.",
     partial_coverage: "The passage covers part of the claim only: some content words, or a number, " +
-      "are not in it."
+      "are not in it.",
+    negation_other_sentence: "The claim is not negated, but another sentence of the passage, one that " +
+      "holds a claim word the best-matching sentence lacks, is. Part of what the claim states may be " +
+      "what the passage denies.",
+    number_predicate: "The passage splits a sentence into clauses, each with its own number. A word " +
+      "that goes with the claim's number sits in another number's clause, so the claim may have " +
+      "moved the number to the wrong predicate."
   };
 
   function $(id) { return document.getElementById(id); }

@@ -158,14 +158,82 @@
     return null;
   }
 
+  // Rule A, negation across sentences (_negated_elsewhere): only when the
+  // proposition is not negated.
+  function negatedElsewhere(proposition, prop, sents, best) {
+    if (negated(proposition)) return null;
+    var lacking = minus(prop, contentTokens(best));
+    var skip = sents.indexOf(best);
+    for (var k = 0; k < sents.length; k++) {
+      if (k === skip) continue;
+      var held = sorted(intersect(lacking, contentTokens(sents[k])));
+      if (held.length && negated(sents[k])) return held[0];
+    }
+    return null;
+  }
+
+  // _CLAUSE_BREAK: "while", "whereas", ";" and ", and".
+  var CLAUSE_BREAK = new RegExp(
+    "(?<![A-Za-z0-9_])(?:[Ww][Hh][Ii][Ll][Ee]|[Ww][Hh][Ee][Rr][Ee][Aa][Ss])(?![A-Za-z0-9_])" +
+    "|;|,[" + PY_WS + "]+[Aa][Nn][Dd](?![A-Za-z0-9_])");
+
+  function clauses(text) { return String(text).split(CLAUSE_BREAK); }
+
+  function neighbours(tokens, i) {
+    var out = [];
+    var j;
+    for (j = i - 1; j >= 0; j--) {
+      if (!STOPWORDS.has(tokens[j]) && !NEGATIONS.has(tokens[j]) && !isDigits(tokens[j])) {
+        out.push(stem(tokens[j])); break;
+      }
+    }
+    for (j = i + 1; j < tokens.length; j++) {
+      if (!STOPWORDS.has(tokens[j]) && !NEGATIONS.has(tokens[j]) && !isDigits(tokens[j])) {
+        out.push(stem(tokens[j])); break;
+      }
+    }
+    return out;
+  }
+
+  // Rule B, a number bound to its predicate (_misbound_number): [word, number] or null.
+  function misboundNumber(proposition, sents) {
+    var pclauses = clauses(proposition).map(tok);
+    var nums = new Set();
+    pclauses.forEach(function (c) { c.forEach(function (t) { if (isDigits(t)) nums.add(t); }); });
+    var numbers = sorted(nums);
+    for (var a = 0; a < numbers.length; a++) {
+      var n = numbers[a];
+      var words = [];
+      pclauses.forEach(function (c) {
+        c.forEach(function (t, i) { if (t === n) words.push.apply(words, neighbours(c, i)); });
+      });
+      for (var b = 0; b < sents.length; b++) {
+        var cl = clauses(sents[b]).map(tok);
+        var own = cl.filter(function (c) { return c.indexOf(n) >= 0; });
+        if (!own.length) continue;
+        var mine = new Set();
+        own.forEach(function (c) { contentTokens(c.join(" ")).forEach(function (x) { mine.add(x); }); });
+        var others = cl.filter(function (c) { return c.indexOf(n) < 0 && c.some(isDigits); })
+                       .map(function (c) { return contentTokens(c.join(" ")); });
+        for (var w = 0; w < words.length; w++) {
+          var word = words[w];
+          if (!mine.has(word) && others.some(function (o) { return o.has(word); })) return [word, n];
+        }
+      }
+    }
+    return null;
+  }
+
   // Which rule decided, and the demo's five-way verdict for it.
   var VERDICT_OF_RULE = {
     supports: "entailed",
     scope_restricted: "scope_restricted",
     absolute_vs_conditional: "absolute_vs_conditional",
     dropped_conjunct: "dropped_conjunct",
+    number_predicate: "neutral",
     low_coverage: "neutral",
     negation_mismatch: "neutral",
+    negation_other_sentence: "neutral",
     partial_coverage: "neutral"
   };
 
@@ -206,6 +274,12 @@
         pct + ", but only the " + side + " is negated in the best-matching sentence",
         "negation_mismatch");
     }
+    var word = negatedElsewhere(proposition, prop, sents, best);
+    if (word) {
+      return judgment("DOES_NOT_SUPPORT", coverage, missing, best,
+        pct + ", but only the paragraph is negated, in the sentence that holds '" + word + "'",
+        "negation_other_sentence");
+    }
 
     var scope = scopeRestricted(proposition, paragraph);
     if (scope) {
@@ -221,6 +295,13 @@
           pct + "; proposition uses an absolute (" + absCond + ") but the paragraph qualifies it",
           "absolute_vs_conditional");
       }
+    }
+
+    var misbound = misboundNumber(proposition, sents);
+    if (misbound) {
+      return judgment("PARTIAL", coverage, missing, best,
+        pct + "; in the paragraph '" + misbound[0] + "' sits in another number's clause, " +
+        "not in the clause of " + misbound[1], "number_predicate");
     }
 
     var dropped = droppedConjunct(proposition, best);

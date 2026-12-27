@@ -18,6 +18,8 @@ Cases:
   proposition against the paragraph text recorded by the manual read;
 - the proposition/paragraph pairs that tests/test_rag.py judges, with the
   paragraph cut from the fixture judgments in tests/fixtures/judgments/;
+- the propositions of tests/test_rag_rules_ab.py (rules A and B) against
+  their fixture judgment paragraphs;
 - the literal strings of tests/test_rag.py's rule tests;
 - the demo's bundled synthetic examples (demo/examples.js);
 - constructed edge cases: every coverage k/n for n <= 20 (percent rounding
@@ -55,6 +57,23 @@ TEST_RAG_PAIRS = {
     "CBIN-S-289": ("2024_12_543_558", 20),
     "CBIN-S-293": ("2024_9_37_53", 12),
 }
+
+# Pairs judged in tests/test_rag_rules_ab.py (rules A and B): a proposition
+# written for the test, against a fixture judgment paragraph.
+RULE_AB_PAIRS = [
+    ("rule-a-dropped-not", "the ECI requested that the data filed before this Court be returned, "
+     "and the request was opposed by counsel for the petitioners", "2024_3_417_420", 4),
+    ("rule-a-faithful", "the ECI requested that the data filed before this Court be returned to it",
+     "2024_3_417_420", 4),
+    ("rule-a-negated-proposition", "SBI has not disclosed the alpha-numeric numbers of the "
+     "electoral bonds purchased", "2024_3_417_420", 7),
+    ("rule-a-no-doubt", "the question framed in paragraph 15 is answered in the affirmative, as the "
+     "trial court rightly convicted the appellant", "2024_9_37_53", 33),
+    ("rule-b-swapped", "the appellant agreed to pay 15,000 to the respondent", "2024_12_543_558", 5),
+    ("rule-b-faithful", "the appellant agreed to pay 50,000 to the respondent", "2024_12_543_558", 5),
+    ("rule-b-shared-verb", "the appellant agreed to pay 15,000 to the son", "2024_12_543_558", 5),
+    ("rule-b-number-absent", "the appellant agreed to pay 99 to the respondent", "2024_12_543_558", 5),
+]
 
 # Literal strings from tests/test_rag.py's rule tests.
 TEST_RAG_LITERALS = [
@@ -128,6 +147,28 @@ EDGE_CASES = [
      "The petition\u00e9No.55 was registered."),
     ("non-ASCII digit after No. stays a negation", "the petition was registered",
      "Writ Petition No.\u0663 was registered."),
+    ("rule A: negated later sentence", "the appeal was dismissed with costs",
+     "The appeal was dismissed. There shall be no order as to costs."),
+    ("rule A: negated later sentence, word also in the best one", "the appeal was dismissed",
+     "The appeal was dismissed. No costs."),
+    ("rule A: duplicate best sentence", "the appeal was dismissed with costs",
+     "The appeal was dismissed. The appeal was dismissed. Costs were not awarded."),
+    ("rule B: while", "the claim of 7 workmen was accepted",
+     "The claim of 9 workmen was accepted, while the claim of 7 others was rejected."),
+    ("rule B: whereas, upper case", "the claim of 7 workmen was accepted",
+     "The claim of 9 workmen was accepted WHEREAS the claim of 7 others was rejected."),
+    ("rule B: semicolon", "interest at 9 percent on the principal",
+     "Interest at 6 percent on the principal; 9 percent on the costs."),
+    ("rule B: comma and", "interest at 9 percent on the principal",
+     "Interest at 6 percent on the principal, and 9 percent on the costs."),
+    ("rule B: Python-only whitespace before and", "interest at 9 percent on the principal",
+     "Interest at 6 percent on the principal,\x1cand 9 percent on the costs."),
+    ("rule B: no break inside meanwhile", "the claim of 7 workmen was accepted",
+     "The claim of 9 workmen was accepted meanwhile the claim of 7 others was rejected."),
+    ("rule B: long s and dotted I are not a break", "the claim of 7 workmen was accepted",
+     "The claim of 9 workmen was accepted whereaſ the claim of 7 others was rejected, \u0130n WHİLE 7."),
+    ("rule B: number in both clauses", "the claim of 7 workmen was accepted",
+     "The claim of 7 workmen was accepted, while the claim of 7 others was rejected."),
 ]
 
 
@@ -156,8 +197,10 @@ VERDICT_OF_RULE = {
     "scope_restricted": "scope_restricted",
     "absolute_vs_conditional": "absolute_vs_conditional",
     "dropped_conjunct": "dropped_conjunct",
+    "number_predicate": "neutral",
     "low_coverage": "neutral",
     "negation_mismatch": "neutral",
+    "negation_other_sentence": "neutral",
     "partial_coverage": "neutral",
 }
 
@@ -168,11 +211,17 @@ def rule_of(j: SupportJudgment) -> str:
     if j.support is Support.SUPPORTS:
         return "supports"
     if j.support is Support.DOES_NOT_SUPPORT:
-        return "negation_mismatch" if " is negated in the best-matching sentence" in j.reason else "low_coverage"
+        if " is negated in the best-matching sentence" in j.reason:
+            return "negation_mismatch"
+        if ", in the sentence that holds '" in j.reason:
+            return "negation_other_sentence"
+        return "low_coverage"
     if "; proposition restricts scope with '" in j.reason:
         return "scope_restricted"
     if "; proposition uses an absolute (" in j.reason:
         return "absolute_vs_conditional"
+    if "' sits in another number's clause, not in the clause of " in j.reason:
+        return "number_predicate"
     if "; paragraph conjoins '" in j.reason:
         return "dropped_conjunct"
     return "partial_coverage"
@@ -213,6 +262,12 @@ def build() -> dict:
         text = next(c.text for c in chunks[path] if c.para == n)
         cases.append(_case(f"{item_id}/{path}-para-{n}",
                            f"tests/fixtures/judgments/{path}_EN.txt", proposition_of(items[item_id].text), text))
+
+    for cid, p, path, n in RULE_AB_PAIRS:
+        if path not in chunks:
+            chunks[path] = chunk_paragraphs((JUDGMENTS / f"{path}_EN.txt").read_text(encoding="utf-8"))
+        text = next(c.text for c in chunks[path] if c.para == n)
+        cases.append(_case(f"{cid}/{path}-para-{n}", f"tests/fixtures/judgments/{path}_EN.txt", p, text))
 
     for i, (p, para) in enumerate(TEST_RAG_LITERALS, 1):
         cases.append(_case(f"test_rag-literal-{i}", "tests/test_rag.py", p, para))

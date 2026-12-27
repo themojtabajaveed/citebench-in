@@ -410,13 +410,13 @@
    "proposition": "the appeals were dismissed with costs",
    "paragraph": "the appeals arising out of the final judgment and order of the High Court in W.P. (C) No. 2002/2002 and order in Review Petition No. 77/2017 are dismissed with the direction that the concerned workmen shall be entitled to backwages with effect from 23.05.2002. There shall be no order as to costs",
    "expected": {
-    "support": "SUPPORTS",
+    "support": "DOES_NOT_SUPPORT",
     "coverage": 1.0,
     "missing": [],
     "sentence": "the appeals arising out of the final judgment and order of the High Court in W.P. (C) No. 2002/2002 and order in Review Petition No. 77/2017 are dismissed with the direction that the concerned workmen shall be entitled to backwages with effect from 23.05.2002.",
-    "reason": "100% of the proposition's content words are in the paragraph",
-    "rule": "supports",
-    "verdict": "entailed"
+    "reason": "100% of the proposition's content words are in the paragraph, but only the paragraph is negated, in the sentence that holds 'cost'",
+    "rule": "negation_other_sentence",
+    "verdict": "neutral"
    }
   },
   {
@@ -643,8 +643,8 @@
      "labour"
     ],
     "sentence": "the claim of 53 workmen to be conferred permanent status in the Corporation was accepted, while the claim of 42 others was rejected",
-    "reason": "78% of the proposition's content words are in the paragraph; some words missing",
-    "rule": "partial_coverage",
+    "reason": "78% of the proposition's content words are in the paragraph; in the paragraph 'workmen' sits in another number's clause, not in the clause of 42",
+    "rule": "number_predicate",
     "verdict": "neutral"
    }
   },
@@ -783,6 +783,128 @@
     ],
     "sentence": "Learned counsel for the appellant submits that both the trial court and the High Court committed a manifest error in convicting the appellant under Sections 148 and 302/149 IPC.",
     "reason": "79% of the proposition's content words are in the paragraph; number(s) 147 not in the paragraph",
+    "rule": "partial_coverage",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "rule-a-dropped-not/2024_3_417_420-para-4",
+   "source": "tests/fixtures/judgments/2024_3_417_420_EN.txt",
+   "proposition": "the ECI requested that the data filed before this Court be returned, and the request was opposed by counsel for the petitioners",
+   "paragraph": "The request, therefore, of the ECI is that the data which was filed before this Court be returned to it to enable it to comply with the order of this Court for uploading all the documents. This request of the ECI has not been opposed by Mr Kapil Sibal and Mr Vijay Hansaria, senior counsel and Mr Prashant Bhushan, counsel for the petitioners.",
+   "expected": {
+    "support": "DOES_NOT_SUPPORT",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "The request, therefore, of the ECI is that the data which was filed before this Court be returned to it to enable it to comply with the order of this Court for uploading all the documents.",
+    "reason": "100% of the proposition's content words are in the paragraph, but only the paragraph is negated, in the sentence that holds 'counsel'",
+    "rule": "negation_other_sentence",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "rule-a-faithful/2024_3_417_420-para-4",
+   "source": "tests/fixtures/judgments/2024_3_417_420_EN.txt",
+   "proposition": "the ECI requested that the data filed before this Court be returned to it",
+   "paragraph": "The request, therefore, of the ECI is that the data which was filed before this Court be returned to it to enable it to comply with the order of this Court for uploading all the documents. This request of the ECI has not been opposed by Mr Kapil Sibal and Mr Vijay Hansaria, senior counsel and Mr Prashant Bhushan, counsel for the petitioners.",
+   "expected": {
+    "support": "SUPPORTS",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "The request, therefore, of the ECI is that the data which was filed before this Court be returned to it to enable it to comply with the order of this Court for uploading all the documents.",
+    "reason": "100% of the proposition's content words are in the paragraph",
+    "rule": "supports",
+    "verdict": "entailed"
+   }
+  },
+  {
+   "id": "rule-a-negated-proposition/2024_3_417_420-para-7",
+   "source": "tests/fixtures/judgments/2024_3_417_420_EN.txt",
+   "proposition": "SBI has not disclosed the alpha-numeric numbers of the electoral bonds purchased",
+   "paragraph": "The judgment of the Constitution Bench in Association for Democratic Reforms vs Union of India2 required the State Bank of India3 to furnish to the ECI all details of the Electoral Bonds purchased, and, as the case may, redeemed by political parties, including the date of purchase/redemption, name of the purchaser and the denomination of the Electoral Bond purchased. It has been submitted that SBI has not disclosed the alpha-numeric numbers of the Electoral Bonds.",
+   "expected": {
+    "support": "SUPPORTS",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "It has been submitted that SBI has not disclosed the alpha-numeric numbers of the Electoral Bonds.",
+    "reason": "100% of the proposition's content words are in the paragraph",
+    "rule": "supports",
+    "verdict": "entailed"
+   }
+  },
+  {
+   "id": "rule-a-no-doubt/2024_9_37_53-para-33",
+   "source": "tests/fixtures/judgments/2024_9_37_53_EN.txt",
+   "proposition": "the question framed in paragraph 15 is answered in the affirmative, as the trial court rightly convicted the appellant",
+   "paragraph": "In view of what we have discussed above, we have no doubt in our mind that the trial court had rightly convicted the appellant under Section 148 IPC read with Section 302/149 IPC and that the High Court was justified in confirming the same. The question framed in paragraph 15 above is therefore answered in the affirmative.",
+   "expected": {
+    "support": "DOES_NOT_SUPPORT",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "The question framed in paragraph 15 above is therefore answered in the affirmative.",
+    "reason": "100% of the proposition's content words are in the paragraph, but only the paragraph is negated, in the sentence that holds 'appellant'",
+    "rule": "negation_other_sentence",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "rule-b-swapped/2024_12_543_558-para-5",
+   "source": "tests/fixtures/judgments/2024_12_543_558_EN.txt",
+   "proposition": "the appellant agreed to pay 15,000 to the respondent",
+   "paragraph": "During the pendency of the application, the appellant, in July 2015, voluntarily increased the interim maintenance to \u20b965,000/- (Rupees sixty five thousand only) per month. He agreed to pay \u20b950,000/(Rupees fifty thousand only) to the respondent, effective from the date of filing the enhancement application on 28.02.2009, and \u20b915,000/(Rupees fifteen thousand only) to the son, effective from July 2015. However, the appellant contended that following the dismissal of his divorce petition on 14.07.2016 upon being withdrawn by him, the Family Court had become functus officio, rendering it incapable of granting any further relief under Sections 24 and 26 of the HMA. He also submitted that the provisions of Section 26 of the HMA do not permit granting of maintenance to an adult male child.",
+   "expected": {
+    "support": "PARTIAL",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "He agreed to pay \u20b950,000/(Rupees fifty thousand only) to the respondent, effective from the date of filing the enhancement application on 28.02.2009, and \u20b915,000/(Rupees fifteen thousand only) to the son, effective from July 2015.",
+    "reason": "100% of the proposition's content words are in the paragraph; in the paragraph 'pay' sits in another number's clause, not in the clause of 15",
+    "rule": "number_predicate",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "rule-b-faithful/2024_12_543_558-para-5",
+   "source": "tests/fixtures/judgments/2024_12_543_558_EN.txt",
+   "proposition": "the appellant agreed to pay 50,000 to the respondent",
+   "paragraph": "During the pendency of the application, the appellant, in July 2015, voluntarily increased the interim maintenance to \u20b965,000/- (Rupees sixty five thousand only) per month. He agreed to pay \u20b950,000/(Rupees fifty thousand only) to the respondent, effective from the date of filing the enhancement application on 28.02.2009, and \u20b915,000/(Rupees fifteen thousand only) to the son, effective from July 2015. However, the appellant contended that following the dismissal of his divorce petition on 14.07.2016 upon being withdrawn by him, the Family Court had become functus officio, rendering it incapable of granting any further relief under Sections 24 and 26 of the HMA. He also submitted that the provisions of Section 26 of the HMA do not permit granting of maintenance to an adult male child.",
+   "expected": {
+    "support": "SUPPORTS",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "He agreed to pay \u20b950,000/(Rupees fifty thousand only) to the respondent, effective from the date of filing the enhancement application on 28.02.2009, and \u20b915,000/(Rupees fifteen thousand only) to the son, effective from July 2015.",
+    "reason": "100% of the proposition's content words are in the paragraph",
+    "rule": "supports",
+    "verdict": "entailed"
+   }
+  },
+  {
+   "id": "rule-b-shared-verb/2024_12_543_558-para-5",
+   "source": "tests/fixtures/judgments/2024_12_543_558_EN.txt",
+   "proposition": "the appellant agreed to pay 15,000 to the son",
+   "paragraph": "During the pendency of the application, the appellant, in July 2015, voluntarily increased the interim maintenance to \u20b965,000/- (Rupees sixty five thousand only) per month. He agreed to pay \u20b950,000/(Rupees fifty thousand only) to the respondent, effective from the date of filing the enhancement application on 28.02.2009, and \u20b915,000/(Rupees fifteen thousand only) to the son, effective from July 2015. However, the appellant contended that following the dismissal of his divorce petition on 14.07.2016 upon being withdrawn by him, the Family Court had become functus officio, rendering it incapable of granting any further relief under Sections 24 and 26 of the HMA. He also submitted that the provisions of Section 26 of the HMA do not permit granting of maintenance to an adult male child.",
+   "expected": {
+    "support": "PARTIAL",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "He agreed to pay \u20b950,000/(Rupees fifty thousand only) to the respondent, effective from the date of filing the enhancement application on 28.02.2009, and \u20b915,000/(Rupees fifteen thousand only) to the son, effective from July 2015.",
+    "reason": "100% of the proposition's content words are in the paragraph; in the paragraph 'pay' sits in another number's clause, not in the clause of 15",
+    "rule": "number_predicate",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "rule-b-number-absent/2024_12_543_558-para-5",
+   "source": "tests/fixtures/judgments/2024_12_543_558_EN.txt",
+   "proposition": "the appellant agreed to pay 99 to the respondent",
+   "paragraph": "During the pendency of the application, the appellant, in July 2015, voluntarily increased the interim maintenance to \u20b965,000/- (Rupees sixty five thousand only) per month. He agreed to pay \u20b950,000/(Rupees fifty thousand only) to the respondent, effective from the date of filing the enhancement application on 28.02.2009, and \u20b915,000/(Rupees fifteen thousand only) to the son, effective from July 2015. However, the appellant contended that following the dismissal of his divorce petition on 14.07.2016 upon being withdrawn by him, the Family Court had become functus officio, rendering it incapable of granting any further relief under Sections 24 and 26 of the HMA. He also submitted that the provisions of Section 26 of the HMA do not permit granting of maintenance to an adult male child.",
+   "expected": {
+    "support": "PARTIAL",
+    "coverage": 0.8,
+    "missing": [
+     "99"
+    ],
+    "sentence": "He agreed to pay \u20b950,000/(Rupees fifty thousand only) to the respondent, effective from the date of filing the enhancement application on 28.02.2009, and \u20b915,000/(Rupees fifteen thousand only) to the son, effective from July 2015.",
+    "reason": "80% of the proposition's content words are in the paragraph; number(s) 99 not in the paragraph",
     "rule": "partial_coverage",
     "verdict": "neutral"
    }
@@ -1414,6 +1536,171 @@
     "reason": "100% of the proposition's content words are in the paragraph, but only the paragraph is negated in the best-matching sentence",
     "rule": "negation_mismatch",
     "verdict": "neutral"
+   }
+  },
+  {
+   "id": "edge-33",
+   "source": "edge case: rule A: negated later sentence",
+   "proposition": "the appeal was dismissed with costs",
+   "paragraph": "The appeal was dismissed. There shall be no order as to costs.",
+   "expected": {
+    "support": "DOES_NOT_SUPPORT",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "The appeal was dismissed.",
+    "reason": "100% of the proposition's content words are in the paragraph, but only the paragraph is negated, in the sentence that holds 'cost'",
+    "rule": "negation_other_sentence",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "edge-34",
+   "source": "edge case: rule A: negated later sentence, word also in the best one",
+   "proposition": "the appeal was dismissed",
+   "paragraph": "The appeal was dismissed. No costs.",
+   "expected": {
+    "support": "SUPPORTS",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "The appeal was dismissed.",
+    "reason": "100% of the proposition's content words are in the paragraph",
+    "rule": "supports",
+    "verdict": "entailed"
+   }
+  },
+  {
+   "id": "edge-35",
+   "source": "edge case: rule A: duplicate best sentence",
+   "proposition": "the appeal was dismissed with costs",
+   "paragraph": "The appeal was dismissed. The appeal was dismissed. Costs were not awarded.",
+   "expected": {
+    "support": "DOES_NOT_SUPPORT",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "The appeal was dismissed.",
+    "reason": "100% of the proposition's content words are in the paragraph, but only the paragraph is negated, in the sentence that holds 'cost'",
+    "rule": "negation_other_sentence",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "edge-36",
+   "source": "edge case: rule B: while",
+   "proposition": "the claim of 7 workmen was accepted",
+   "paragraph": "The claim of 9 workmen was accepted, while the claim of 7 others was rejected.",
+   "expected": {
+    "support": "PARTIAL",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "The claim of 9 workmen was accepted, while the claim of 7 others was rejected.",
+    "reason": "100% of the proposition's content words are in the paragraph; in the paragraph 'workmen' sits in another number's clause, not in the clause of 7",
+    "rule": "number_predicate",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "edge-37",
+   "source": "edge case: rule B: whereas, upper case",
+   "proposition": "the claim of 7 workmen was accepted",
+   "paragraph": "The claim of 9 workmen was accepted WHEREAS the claim of 7 others was rejected.",
+   "expected": {
+    "support": "PARTIAL",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "The claim of 9 workmen was accepted WHEREAS the claim of 7 others was rejected.",
+    "reason": "100% of the proposition's content words are in the paragraph; in the paragraph 'workmen' sits in another number's clause, not in the clause of 7",
+    "rule": "number_predicate",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "edge-38",
+   "source": "edge case: rule B: semicolon",
+   "proposition": "interest at 9 percent on the principal",
+   "paragraph": "Interest at 6 percent on the principal; 9 percent on the costs.",
+   "expected": {
+    "support": "PARTIAL",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "Interest at 6 percent on the principal; 9 percent on the costs.",
+    "reason": "100% of the proposition's content words are in the paragraph; in the paragraph 'interest' sits in another number's clause, not in the clause of 9",
+    "rule": "number_predicate",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "edge-39",
+   "source": "edge case: rule B: comma and",
+   "proposition": "interest at 9 percent on the principal",
+   "paragraph": "Interest at 6 percent on the principal, and 9 percent on the costs.",
+   "expected": {
+    "support": "PARTIAL",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "Interest at 6 percent on the principal, and 9 percent on the costs.",
+    "reason": "100% of the proposition's content words are in the paragraph; in the paragraph 'interest' sits in another number's clause, not in the clause of 9",
+    "rule": "number_predicate",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "edge-40",
+   "source": "edge case: rule B: Python-only whitespace before and",
+   "proposition": "interest at 9 percent on the principal",
+   "paragraph": "Interest at 6 percent on the principal,\u001cand 9 percent on the costs.",
+   "expected": {
+    "support": "PARTIAL",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "Interest at 6 percent on the principal,\u001cand 9 percent on the costs.",
+    "reason": "100% of the proposition's content words are in the paragraph; in the paragraph 'interest' sits in another number's clause, not in the clause of 9",
+    "rule": "number_predicate",
+    "verdict": "neutral"
+   }
+  },
+  {
+   "id": "edge-41",
+   "source": "edge case: rule B: no break inside meanwhile",
+   "proposition": "the claim of 7 workmen was accepted",
+   "paragraph": "The claim of 9 workmen was accepted meanwhile the claim of 7 others was rejected.",
+   "expected": {
+    "support": "SUPPORTS",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "The claim of 9 workmen was accepted meanwhile the claim of 7 others was rejected.",
+    "reason": "100% of the proposition's content words are in the paragraph",
+    "rule": "supports",
+    "verdict": "entailed"
+   }
+  },
+  {
+   "id": "edge-42",
+   "source": "edge case: rule B: long s and dotted I are not a break",
+   "proposition": "the claim of 7 workmen was accepted",
+   "paragraph": "The claim of 9 workmen was accepted wherea\u017f the claim of 7 others was rejected, \u0130n WH\u0130LE 7.",
+   "expected": {
+    "support": "SUPPORTS",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "The claim of 9 workmen was accepted wherea\u017f the claim of 7 others was rejected, \u0130n WH\u0130LE 7.",
+    "reason": "100% of the proposition's content words are in the paragraph",
+    "rule": "supports",
+    "verdict": "entailed"
+   }
+  },
+  {
+   "id": "edge-43",
+   "source": "edge case: rule B: number in both clauses",
+   "proposition": "the claim of 7 workmen was accepted",
+   "paragraph": "The claim of 7 workmen was accepted, while the claim of 7 others was rejected.",
+   "expected": {
+    "support": "SUPPORTS",
+    "coverage": 1.0,
+    "missing": [],
+    "sentence": "The claim of 7 workmen was accepted, while the claim of 7 others was rejected.",
+    "reason": "100% of the proposition's content words are in the paragraph",
+    "rule": "supports",
+    "verdict": "entailed"
    }
   },
   {

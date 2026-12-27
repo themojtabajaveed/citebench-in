@@ -343,6 +343,88 @@ def _dropped_conjunct(proposition: str, best_sentence: str) -> str | None:
     return None
 
 
+def _negated_elsewhere(proposition: str, prop: set[str], sents: list[str],
+                       best: str) -> str | None:
+    """Rule A, negation across sentences: when the proposition is not negated,
+    a sentence of the paragraph other than the best-matching one that holds a
+    proposition content word the best sentence lacks, and is negated ("The
+    appeals are dismissed. There shall be no order as to costs." cited as
+    "dismissed with costs"). Returns that word (the first in sorted order) for
+    the first such sentence, in paragraph order.
+
+    Only this direction is checked. The other one (a negated proposition and
+    an unnegated other sentence) cannot add a contradiction once the best
+    sentence matched the proposition's negation, and it misfires on faithful
+    text whose subject sits in an earlier sentence ("The Tribunal heard
+    counsel. It held that a notice issued without hearing ... is invalid")."""
+    if _negated(proposition):
+        return None
+    lacking = prop - content_tokens(best)
+    skip = sents.index(best) if best in sents else -1
+    for k, s in enumerate(sents):
+        if k == skip:
+            continue
+        held = sorted(lacking & content_tokens(s))
+        if held and _negated(s):
+            return held[0]
+    return None
+
+
+# Clause breaks for the number rule: "while", "whereas", ";" and ", and".
+# ASCII classes, not \b and re.I, so that demo/entailment.js matches it exactly.
+_CLAUSE_BREAK = re.compile(
+    r"(?<![A-Za-z0-9_])(?:[Ww][Hh][Ii][Ll][Ee]|[Ww][Hh][Ee][Rr][Ee][Aa][Ss])(?![A-Za-z0-9_])"
+    r"|;|,\s+[Aa][Nn][Dd](?![A-Za-z0-9_])"
+)
+
+
+def _clauses(text: str) -> list[str]:
+    return _CLAUSE_BREAK.split(text)
+
+
+def _neighbours(tokens: list[str], i: int) -> list[str]:
+    """The nearest word on each side of tokens[i] that is not a stopword, a
+    negation or a number, stemmed: left first, then right."""
+    out = []
+    for rng in (range(i - 1, -1, -1), range(i + 1, len(tokens))):
+        for j in rng:
+            t = tokens[j]
+            if t not in STOPWORDS and t not in NEGATIONS and not t.isdigit():
+                out.append(_stem(t))
+                break
+    return out
+
+
+def _misbound_number(proposition: str, sents: list[str]) -> tuple[str, str] | None:
+    """Rule B, a number bound to its predicate. For each number of the
+    proposition that a paragraph sentence also has, that sentence is split
+    into clauses (``_CLAUSE_BREAK``). If a word next to the number in the
+    proposition's own clause is in none of the clauses that hold the number,
+    but is in a clause that holds another number, the proposition has moved
+    the number to another predicate ("the claim of 53 workmen was accepted,
+    while the claim of 42 others was rejected" cited as "42 workmen ... were
+    accepted"). Returns (word, number) for the first hit:
+    numbers in sorted order, then sentences in paragraph order, then the
+    proposition's occurrences of the number, left word before right."""
+    pclauses = [tok(c) for c in _clauses(proposition)]
+    numbers = sorted({t for c in pclauses for t in c if t.isdigit()})
+    for n in numbers:
+        words = [w for c in pclauses for i, t in enumerate(c) if t == n
+                 for w in _neighbours(c, i)]
+        for s in sents:
+            clauses = [tok(c) for c in _clauses(s)]
+            own = [c for c in clauses if n in c]
+            if not own:
+                continue
+            mine = set().union(*(content_tokens(" ".join(c)) for c in own))
+            others = [content_tokens(" ".join(c))
+                      for c in clauses if n not in c and any(t.isdigit() for t in c)]
+            for w in words:
+                if w not in mine and any(w in ctoks for ctoks in others):
+                    return w, n
+    return None
+
+
 def judge_support(proposition: str, paragraph: str) -> SupportJudgment:
     """Lexical support of ``proposition`` by ``paragraph``, by fixed rules:
 
@@ -354,11 +436,19 @@ def judge_support(proposition: str, paragraph: str) -> SupportJudgment:
        paragraph ("only", "solely", etc.): PARTIAL;
     4. absolute negator in the proposition ("never", "always") weakened by
        a conditional in the best-matching sentence ("if", "however"): PARTIAL;
-    5. a number/section reference in the best-matching sentence conjoined
+    5. a number of the proposition that the paragraph also has, whose
+       neighbouring proposition word sits in another number's clause of the
+       paragraph sentence instead of its own (``_misbound_number``): PARTIAL;
+    6. a number/section reference in the best-matching sentence conjoined
        with another number that the proposition drops: PARTIAL;
-    6. under SUPPORTS_COVERAGE, or a number in the proposition missing from
+    7. under SUPPORTS_COVERAGE, or a number in the proposition missing from
        the paragraph: PARTIAL;
-    7. otherwise SUPPORTS.
+    8. otherwise SUPPORTS.
+
+    Rule 2 also looks past the best-matching sentence when the proposition
+    is not negated: another sentence of the paragraph that holds a
+    proposition word the best sentence lacks, and is negated, also gives
+    DOES_NOT_SUPPORT (``_negated_elsewhere``).
     """
     prop = content_tokens(proposition)
     para = content_tokens(paragraph)
@@ -377,6 +467,11 @@ def judge_support(proposition: str, paragraph: str) -> SupportJudgment:
         side = "paragraph" if _negated(best) else "proposition"
         return SupportJudgment(Support.DOES_NOT_SUPPORT, coverage, missing, best,
                                f"{pct}, but only the {side} is negated in the best-matching sentence")
+    word = _negated_elsewhere(proposition, prop, sents, best)
+    if word:
+        return SupportJudgment(Support.DOES_NOT_SUPPORT, coverage, missing, best,
+                               f"{pct}, but only the paragraph is negated, in the sentence "
+                               f"that holds '{word}'")
 
     # Qualifier/scope fidelity rules (new).
     scope = _scope_restricted(proposition, paragraph)
@@ -389,6 +484,13 @@ def judge_support(proposition: str, paragraph: str) -> SupportJudgment:
         if abs_cond:
             return SupportJudgment(Support.PARTIAL, coverage, missing, best,
                                    f"{pct}; proposition uses an absolute ({abs_cond}) but the paragraph qualifies it")
+
+    misbound = _misbound_number(proposition, sents)
+    if misbound:
+        word, n = misbound
+        return SupportJudgment(Support.PARTIAL, coverage, missing, best,
+                               f"{pct}; in the paragraph '{word}' sits in another number's clause, "
+                               f"not in the clause of {n}")
 
     dropped = _dropped_conjunct(proposition, best)
     if dropped:
