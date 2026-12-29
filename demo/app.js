@@ -14,7 +14,7 @@
     ["negation_other_sentence", "Negation in another sentence", "DOES_NOT_SUPPORT"],
     ["scope_restricted", "Scope restrictor the passage lacks", "PARTIAL"],
     ["absolute_vs_conditional", "Absolute claim, conditional passage", "PARTIAL"],
-    ["number_predicate", "Number moved to another clause", "PARTIAL"],
+    ["number_predicate", "Number tied to the wrong words", "PARTIAL"],
     ["dropped_conjunct", "Conjoined number dropped", "PARTIAL"],
     ["partial_coverage", "Coverage under 80% or a number missing", "PARTIAL"],
     ["supports", "Otherwise", "SUPPORTS"]
@@ -42,12 +42,13 @@
       "opposite of the claim, so the rules refuse to call it support.",
     partial_coverage: "The passage covers part of the claim only: some content words, or a number, " +
       "are not in it.",
-    negation_other_sentence: "The claim is not negated, but another sentence of the passage, one that " +
-      "holds a claim word the best-matching sentence lacks, is. Part of what the claim states may be " +
-      "what the passage denies.",
-    number_predicate: "The passage splits a sentence into clauses, each with its own number. A word " +
-      "that goes with the claim's number sits in another number's clause, so the claim may have " +
-      "moved the number to the wrong predicate."
+    negation_other_sentence: "The claim is not negated, but in another sentence of the passage a " +
+      "negation reaches a claim word that the best-matching sentence lacks. Part of what the claim " +
+      "states may be what the passage denies.",
+    number_predicate: "A word next to the claim's number sits, in the passage, next to a different " +
+      "number of the same kind (weeks, hectares, rupees, a date), and never next to the claim's own. " +
+      "Written numbers count (\u201cten weeks\u201d), and the passage's sentences are all searched, " +
+      "so the claim may have tied the number to the wrong event."
   };
 
   function $(id) { return document.getElementById(id); }

@@ -106,8 +106,37 @@
     "(?<![A-Za-z0-9_])[Nn][Oo](?:\\([Ss]\\))?\\.[" + PY_WS + "]*(?=[0-9])" +
     "|(?<=[A-Za-z0-9)\\]])[" + PY_WS + "]+N[Oo](?:\\([Ss]\\))?[" + PY_WS + "]+(?=[0-9])", "g");
 
+  // Negations that do not deny the claim around them (_neutral_negation):
+  // "not only", "no doubt" / "without any hesitation" (a word of doubt within
+  // AFFIRM_WINDOW tokens after "no" / "without"), "cannot be denied", and
+  // "nothing but", "nothing short of", "none other than".
+  var AFFIRM_WINDOW = 3;
+  var DOUBT_NOUNS = new Set(["doubt", "doubts", "hesitation"]);
+  var DOUBT_PARTICIPLES = new Set([
+    "denied", "disputed", "doubted", "gainsaid", "overemphasised", "overemphasized",
+    "overstated", "questioned"]);
+  var RESTRICTIVE_AFTER_NOTHING = new Set(["but", "short", "less", "other", "else"]);
+
+  function neutralNegation(toks, i) {
+    var t = toks[i];
+    var nxt = i + 1 < toks.length ? toks[i + 1] : "";
+    if (t === "not" && nxt === "only") return true;
+    if (t === "no" || t === "without") {
+      var win = toks.slice(i + 1, i + 1 + AFFIRM_WINDOW);
+      if (win.some(function (w) { return DOUBT_NOUNS.has(w); })) return true;
+    }
+    if ((t === "not" || t === "cannot") && nxt === "be" && i + 2 < toks.length &&
+        DOUBT_PARTICIPLES.has(toks[i + 2])) return true;
+    if (t === "nothing" && RESTRICTIVE_AFTER_NOTHING.has(nxt)) return true;
+    if (t === "none" && nxt === "other" && i + 2 < toks.length && toks[i + 2] === "than") return true;
+    return false;
+  }
+
   function negationTokens(text) {
-    return tok(String(text || "").replace(CASE_NUMBER_NO, " "));
+    var toks = tok(String(text || "").replace(CASE_NUMBER_NO, " "));
+    return toks.map(function (t, i) {
+      return NEGATIONS.has(t) && neutralNegation(toks, i) ? "" : t;
+    });
   }
 
   function negated(text) {
@@ -158,67 +187,280 @@
     return null;
   }
 
+  // How far a negation reaches (_negation_reach): the next NEGATION_SCOPE
+  // content words, not counting capitalised words and numbers.
+  var NEGATION_SCOPE = 5;
+  var CAPITALISED = /^[^A-Za-z0-9]*[A-Z]/;
+  var WS_SPLIT = new RegExp("[" + PY_WS + "]+");
+
+  function pySplit(s) { return s.split(WS_SPLIT).filter(function (x) { return x; }); }
+
+  function negationReach(sentence) {
+    var words = [];
+    pySplit(String(sentence || "").replace(CASE_NUMBER_NO, " ")).forEach(function (w) {
+      var cap = CAPITALISED.test(w);
+      tok(w).forEach(function (t) { words.push([t, cap]); });
+    });
+    var toks = words.map(function (x) { return x[0]; });
+    var reach = new Set();
+    for (var i = 0; i < toks.length; i++) {
+      if (!NEGATIONS.has(toks[i]) || neutralNegation(toks, i)) continue;
+      var seen = 0;
+      for (var j = i + 1; j < words.length; j++) {
+        if (seen >= NEGATION_SCOPE) break;
+        var t2 = words[j][0];
+        if (STOPWORDS.has(t2) || NEGATIONS.has(t2)) continue;
+        reach.add(stem(t2));
+        if (!words[j][1] && !isDigits(t2)) seen++;
+      }
+    }
+    return reach;
+  }
+
   // Rule A, negation across sentences (_negated_elsewhere): only when the
-  // proposition is not negated.
+  // proposition is not negated, and only for a word that a negation reaches.
   function negatedElsewhere(proposition, prop, sents, best) {
     if (negated(proposition)) return null;
     var lacking = minus(prop, contentTokens(best));
     var skip = sents.indexOf(best);
+    // the other sentence that holds the most lacking words (the first of equals)
+    var source = null, most = 0;
     for (var k = 0; k < sents.length; k++) {
       if (k === skip) continue;
-      var held = sorted(intersect(lacking, contentTokens(sents[k])));
-      if (held.length && negated(sents[k])) return held[0];
+      var n = intersect(lacking, contentTokens(sents[k])).size;
+      if (n > most) { source = sents[k]; most = n; }
     }
+    if (source === null) return null;
+    var held = sorted(intersect(intersect(lacking, contentTokens(source)), negationReach(source)));
+    return held.length ? held[0] : null;
+  }
+
+  // _PART_BREAK: ", and that", " and that", ";", ", but", ", while", ", whereas".
+  var S_ = "[" + PY_WS + "]";
+  var PART_BREAK = new RegExp(
+    "," + S_ + "*[Aa][Nn][Dd]" + S_ + "+[Tt][Hh][Aa][Tt]" + S_ + "+|" + S_ +
+    "+[Aa][Nn][Dd]" + S_ + "+[Tt][Hh][Aa][Tt]" + S_ + "+|;" + S_ + "*" +
+    "|," + S_ + "*(?:[Bb][Uu][Tt]|[Ww][Hh][Ii][Ll][Ee]|[Ww][Hh][Ee][Rr][Ee][Aa][Ss])" + S_ + "+");
+  var MIN_PART_WORDS = 3;
+
+  function parts(proposition) {
+    var ps = String(proposition).split(PART_BREAK).filter(function (x) { return pyStrip(x); });
+    if (ps.length < 2 || ps.some(function (x) { return contentTokens(x).size < MIN_PART_WORDS; })) {
+      return [proposition];
+    }
+    return ps;
+  }
+
+  // max(sents, key=lambda s: (len(ptoks & content_tokens(s)), -len(s)))
+  function bestSentence(ptoks, sents) {
+    var best = null, bestK1 = 0, bestK2 = 0;
+    sents.forEach(function (s) {
+      var k1 = intersect(ptoks, contentTokens(s)).size, k2 = -pyLen(s);
+      if (best === null || k1 > bestK1 || (k1 === bestK1 && k2 > bestK2)) {
+        best = s; bestK1 = k1; bestK2 = k2;
+      }
+    });
+    return best;
+  }
+
+  // _polarity_checks: [proposition text, paragraph sentence, where] for rule 2.
+  function polarityChecks(proposition, best, sents) {
+    var ps = parts(proposition);
+    var keys = [], groups = new Map();
+    ps.forEach(function (p) {
+      var s = bestSentence(contentTokens(p), sents);
+      if (!groups.has(s)) { groups.set(s, []); keys.push(s); }
+      groups.get(s).push(p);
+    });
+    if (keys.length < 2) return [[proposition, best, ""]];
+    return keys.map(function (s, k) {
+      return [groups.get(s).join(" "), s, " for part " + (k + 1) + " of " + keys.length +
+              " of the proposition"];
+    });
+  }
+
+  // --- rule B: numbers and what they go with (_mentions, _misbound_number) ------
+
+  var NUMBER_CONTEXT = 3;
+  var NUMBER_WORDS = {};
+  words("zero one two three four five six seven eight nine ten eleven twelve thirteen " +
+        "fourteen fifteen sixteen seventeen eighteen nineteen").forEach(function (w, i) {
+    NUMBER_WORDS[w] = i;
+  });
+  words("twenty thirty forty fifty sixty seventy eighty ninety").forEach(function (w, i) {
+    NUMBER_WORDS[w] = 10 * (i + 2);
+  });
+  var MULTIPLIERS = {
+    hundred: 100, thousand: 1000, lakh: 100000, lakhs: 100000, lac: 100000, lacs: 100000,
+    crore: 10000000, crores: 10000000, million: 1000000, billion: 1000000000
+  };
+  var MONTHS = {};
+  words("january february march april may june july august september october november " +
+        "december").forEach(function (m, i) { MONTHS[m] = i + 1; });
+  var CURRENCY = new Set(["rs", "rupees", "rupee", "inr"]);
+  var NUMBER_LABELS = new Set(words(
+    "section sections article articles para paras paragraph paragraphs rule rules clause clauses " +
+    "order no nos item items schedule chapter regulation regulations form exhibit"));
+  var NUMBER_NOISE = new Set(["only", "st", "nd", "rd", "th", "percent", "per"]);
+  var NUMBER_TOKEN = new RegExp(
+    "(?<![a-z0-9])[0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4}(?![0-9])" +
+    "|(?<![a-z0-9])[0-9]{1,3}(?:,[0-9]{2})*,[0-9]{3}(?![0-9])" +
+    "|(?<![a-z0-9])[0-9]{1,3}(?:,[0-9]{3})+(?![0-9])" +
+    "|[0-9]+(?:\\.[0-9]+)?(?:st|nd|rd|th)?(?![a-z0-9])" +
+    "|[a-z0-9]+", "g");
+
+  function has(obj, k) { return Object.prototype.hasOwnProperty.call(obj, k); }
+  function isNumberWord(t) { return has(NUMBER_WORDS, t) || has(MULTIPLIERS, t); }
+  function isContextWord(t) {
+    return t.length > 1 && /^[a-z]+$/.test(t) && !STOPWORDS.has(t) && !NEGATIONS.has(t) && !isNumberWord(t) &&
+      !has(MONTHS, t) && !CURRENCY.has(t) && !NUMBER_NOISE.has(t);
+  }
+
+  function numberTokens(text) {
+    var t = String(text || "").split("₹").join(" rs ").split("%").join(" percent ").toLowerCase();
+    return t.split("per cent").join("percent").match(NUMBER_TOKEN) || [];
+  }
+
+  function plainNumber(t) {
+    t = t.replace(/(?:st|nd|rd|th)$/, "");
+    if (/^[0-9]+(?:,[0-9]+)*$/.test(t)) return BigInt(t.split(",").join("")).toString();
+    if (/^[0-9]+\.[0-9]+$/.test(t)) return t;
     return null;
   }
 
-  // _CLAUSE_BREAK: "while", "whereas", ";" and ", and".
-  var CLAUSE_BREAK = new RegExp(
-    "(?<![A-Za-z0-9_])(?:[Ww][Hh][Ii][Ll][Ee]|[Ww][Hh][Ee][Rr][Ee][Aa][Ss])(?![A-Za-z0-9_])" +
-    "|;|,[" + PY_WS + "]+[Aa][Nn][Dd](?![A-Za-z0-9_])");
-
-  function clauses(text) { return String(text).split(CLAUSE_BREAK); }
-
-  function neighbours(tokens, i) {
-    var out = [];
-    var j;
-    for (j = i - 1; j >= 0; j--) {
-      if (!STOPWORDS.has(tokens[j]) && !NEGATIONS.has(tokens[j]) && !isDigits(tokens[j])) {
-        out.push(stem(tokens[j])); break;
-      }
-    }
-    for (j = i + 1; j < tokens.length; j++) {
-      if (!STOPWORDS.has(tokens[j]) && !NEGATIONS.has(tokens[j]) && !isDigits(tokens[j])) {
-        out.push(stem(tokens[j])); break;
-      }
-    }
-    return out;
+  function pad(n, w) { var s = String(n); while (s.length < w) s = "0" + s; return s; }
+  function dateValue(d, m, y) {
+    if (d >= 1 && d <= 31 && m >= 1 && m <= 12) return pad(y, 4) + "-" + pad(m, 2) + "-" + pad(d, 2);
+    return null;
   }
 
-  // Rule B, a number bound to its predicate (_misbound_number): [word, number] or null.
-  function misboundNumber(proposition, sents) {
-    var pclauses = clauses(proposition).map(tok);
-    var nums = new Set();
-    pclauses.forEach(function (c) { c.forEach(function (t) { if (isDigits(t)) nums.add(t); }); });
-    var numbers = sorted(nums);
-    for (var a = 0; a < numbers.length; a++) {
-      var n = numbers[a];
-      var words = [];
-      pclauses.forEach(function (c) {
-        c.forEach(function (t, i) { if (t === n) words.push.apply(words, neighbours(c, i)); });
-      });
-      for (var b = 0; b < sents.length; b++) {
-        var cl = clauses(sents[b]).map(tok);
-        var own = cl.filter(function (c) { return c.indexOf(n) >= 0; });
-        if (!own.length) continue;
-        var mine = new Set();
-        own.forEach(function (c) { contentTokens(c.join(" ")).forEach(function (x) { mine.add(x); }); });
-        var others = cl.filter(function (c) { return c.indexOf(n) < 0 && c.some(isDigits); })
-                       .map(function (c) { return contentTokens(c.join(" ")); });
-        for (var w = 0; w < words.length; w++) {
-          var word = words[w];
-          if (!mine.has(word) && others.some(function (o) { return o.has(word); })) return [word, n];
+  function mentions(sentence) {
+    var toks = numberTokens(sentence);
+    var raw = [], i = 0, m, v;
+    while (i < toks.length) {
+      var t = toks[i];
+      if ((m = /^([0-9]{1,2})[./-]([0-9]{1,2})[./-]([0-9]{4})$/.exec(t))) {
+        v = dateValue(parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10));
+        if (v) raw.push([i, i, v, "date"]);
+        i += 1;
+        continue;
+      }
+      v = plainNumber(t);
+      if (v !== null) {
+        if (i + 2 < toks.length && has(MONTHS, toks[i + 1]) && /^[0-9]{4}$/.test(toks[i + 2]) &&
+            v.indexOf(".") < 0) {
+          var dv = dateValue(parseInt(v, 10), MONTHS[toks[i + 1]], parseInt(toks[i + 2], 10));
+          if (dv) { raw.push([i, i + 2, dv, "date"]); i += 3; continue; }
         }
+        var end = i;
+        if (v.indexOf(".") < 0 && !/[a-z]$/.test(t) && i + 1 < toks.length &&
+            has(MULTIPLIERS, toks[i + 1])) {
+          v = (BigInt(v) * BigInt(MULTIPLIERS[toks[i + 1]])).toString();
+          end = i + 1;
+        }
+        raw.push([i, end, v, "num"]);
+        i = end + 1;
+        continue;
+      }
+      if (has(MONTHS, t) && i + 1 < toks.length && /^[0-9]{4}$/.test(toks[i + 1])) {
+        raw.push([i, i + 1, pad(parseInt(toks[i + 1], 10), 4) + "-" + pad(MONTHS[t], 2), "date"]);
+        i += 2;
+        continue;
+      }
+      if (has(NUMBER_WORDS, t)) {
+        var total = 0, cur = NUMBER_WORDS[t], j = i + 1;
+        while (j < toks.length && isNumberWord(toks[j])) {
+          var w = toks[j];
+          if (has(NUMBER_WORDS, w)) cur += NUMBER_WORDS[w];
+          else if (w === "hundred") cur *= 100;
+          else { total += cur * MULTIPLIERS[w]; cur = 0; }
+          j++;
+        }
+        raw.push([i, j - 1, String(total + cur), "word"]);
+        i = j;
+        continue;
+      }
+      i += 1;
+    }
+
+    var spans = [];
+    raw.forEach(function (r) {
+      var a = r[0], b = r[1], val = r[2], kind = r[3], unit = "";
+      var nxt = b + 1 < toks.length ? toks[b + 1] : "";
+      var prev = a > 0 ? toks[a - 1] : "";
+      if (kind === "date") unit = "date";
+      else if (CURRENCY.has(prev)) { unit = "rs"; a -= 1; }
+      else if (NUMBER_LABELS.has(prev)) { unit = "§" + stem(prev); a -= 1; }
+      else if (CURRENCY.has(nxt)) { unit = "rs"; b += 1; }
+      else if (kind === "num" && a === b && /^(?:18|19|20)[0-9]{2}$/.test(toks[a])) unit = "yyyy";
+      else if (nxt === "percent" || isContextWord(nxt)) { unit = stem(nxt); b += 1; }
+      if (kind === "word" && !unit) return;
+      if (unit && b + 2 < toks.length && toks[b + 1] === "per" && /^[a-z]+$/.test(toks[b + 2])) b += 2;
+      var last = spans.length ? spans[spans.length - 1] : null;
+      if (last && last[1] === a - 1 && last[2] === val && (last[3] === unit || !unit || !last[3])) {
+        last[1] = b;
+        last[3] = last[3] || unit;
+        return;
+      }
+      spans.push([a, b, val, unit]);
+    });
+
+    var inside = {};
+    spans.forEach(function (sp, k) { for (var j = sp[0]; j <= sp[1]; j++) inside[j] = k; });
+    return spans.map(function (sp) {
+      var a = sp[0], b = sp[1];
+      var sides = [[], []];
+      var j, ctx;
+      ctx = sides[0];
+      for (j = a - 1; j >= 0; j--) {
+        if (has(inside, j) || ctx.length >= NUMBER_CONTEXT) break;
+        if (isContextWord(toks[j])) ctx.push(stem(toks[j]));
+      }
+      ctx = sides[1];
+      for (j = b + 1; j < toks.length; j++) {
+        if (has(inside, j) || ctx.length >= NUMBER_CONTEXT) break;
+        if (isContextWord(toks[j])) ctx.push(stem(toks[j]));
+      }
+      return { value: sp[2], unit: sp[3], text: toks.slice(a, b + 1).join(" "),
+               left: sides[0], right: sides[1] };
+    });
+  }
+
+  function sameValue(a, b) {
+    return a === b || a.indexOf(b + "-") === 0 || b.indexOf(a + "-") === 0;
+  }
+
+  // Rule B: [anchor word, other mention, proposition mention] or null.
+  function misboundNumber(proposition, sents) {
+    var para = [];
+    sents.forEach(function (s) { para.push.apply(para, mentions(s)); });
+    var psents = sentences(proposition);
+    if (!psents.length) psents = [proposition];
+    var pms = [];
+    psents.forEach(function (s) { pms.push.apply(pms, mentions(s)); });
+    for (var a = 0; a < pms.length; a++) {
+      var pm = pms[a], unit = pm.unit;
+      if (!unit) {
+        var units = new Set(para.filter(function (q) { return sameValue(q.value, pm.value); })
+                                .map(function (q) { return q.unit; }));
+        if (units.size !== 1) continue;
+        unit = Array.from(units)[0];
+      }
+      if (!unit || unit.charAt(0) === "§" || unit === "yyyy") continue;
+      var same = para.filter(function (q) { return q.unit === unit && sameValue(q.value, pm.value); });
+      var other = para.filter(function (q) { return q.unit === unit && !sameValue(q.value, pm.value); });
+      if (!other.length) continue;
+      var anchors = pm.left.slice(0, 1).map(function (w) { return [w, "left"]; })
+        .concat(pm.right.slice(0, 1).map(function (w) { return [w, "right"]; }));
+      var hits = function (q) {
+        return anchors.filter(function (x) {
+          return (x[1] === "left" ? q.left : q.right).indexOf(x[0]) >= 0;
+        }).map(function (x) { return x[0]; });
+      };
+      if (same.some(function (q) { return hits(q).length > 0; })) continue;
+      for (var b = 0; b < other.length; b++) {
+        var h = hits(other[b]);
+        if (h.length) return [h[0], other[b].text, pm.text];
       }
     }
     return null;
@@ -253,14 +495,7 @@
     var sents = sentences(paragraph);
     if (!sents.length) sents = [paragraph];
 
-    // max(sents, key=lambda s: (len(prop & content_tokens(s)), -len(s)))
-    var best = null, bestK1 = 0, bestK2 = 0;
-    sents.forEach(function (s) {
-      var k1 = intersect(prop, contentTokens(s)).size, k2 = -pyLen(s);
-      if (best === null || k1 > bestK1 || (k1 === bestK1 && k2 > bestK2)) {
-        best = s; bestK1 = k1; bestK2 = k2;
-      }
-    });
+    var best = bestSentence(prop, sents);
 
     var pct = pct0(coverage) + " of the proposition's content words are in the paragraph";
     var numbers = sorted(Array.from(prop).filter(function (t) { return isDigits(t) && !para.has(t); }));
@@ -268,11 +503,15 @@
     if (coverage < PARTIAL_COVERAGE) {
       return judgment("DOES_NOT_SUPPORT", coverage, missing, best, "only " + pct, "low_coverage");
     }
-    if (negated(proposition) !== negated(best)) {
-      var side = negated(best) ? "paragraph" : "proposition";
-      return judgment("DOES_NOT_SUPPORT", coverage, missing, best,
-        pct + ", but only the " + side + " is negated in the best-matching sentence",
-        "negation_mismatch");
+    var checks = polarityChecks(proposition, best, sents);
+    for (var k = 0; k < checks.length; k++) {
+      var text = checks[k][0], pbest = checks[k][1];
+      if (negated(text) !== negated(pbest)) {
+        var side = negated(pbest) ? "paragraph" : "proposition";
+        return judgment("DOES_NOT_SUPPORT", coverage, missing, best,
+          pct + ", but only the " + side + " is negated in the best-matching sentence" + checks[k][2],
+          "negation_mismatch");
+      }
     }
     var word = negatedElsewhere(proposition, prop, sents, best);
     if (word) {
@@ -300,8 +539,8 @@
     var misbound = misboundNumber(proposition, sents);
     if (misbound) {
       return judgment("PARTIAL", coverage, missing, best,
-        pct + "; in the paragraph '" + misbound[0] + "' sits in another number's clause, " +
-        "not in the clause of " + misbound[1], "number_predicate");
+        pct + "; in the paragraph '" + misbound[0] + "' goes with '" + misbound[1] + "', " +
+        "not with '" + misbound[2] + "'", "number_predicate");
     }
 
     var dropped = droppedConjunct(proposition, best);

@@ -47,6 +47,10 @@ that were scored only after the entailment rules were frozen. Use 743 for
 anything that must be comparable to pre-M8 numbers and the full 767
 otherwise; batch 13 should stay out of any rule or prompt tuning.
 
+Batch 15 (30 held-out T4 items, CBIN-S-582..S-611) is not in this repository
+and is not counted in the 767; its result is in
+`citebench-in_rag_eval_report_batch15.md`.
+
 ## Dataset structure
 
 ### Splits
@@ -160,10 +164,17 @@ test that recomputes the column for every synthetic item.
 
 From `citebench-in_rag_eval_report.md`. The reference verifier's support
 judge (`citebench.rag.judge_support`) is lexical. On the 39 T4 items it gets
-the exact support grade for 29 (74%) and supported-vs-not for 33 (85%):
-DEV (batch 7) 12/15 exact and 14/15 supported-vs-not; HELD-OUT (batch 13)
-17/24 exact and 19/24 supported-vs-not. 104 of the 116 paragraph-naming
-items pass every stage. The 12 that do not:
+the exact support grade for ~~29 (74%)~~ **31 (79%)** and supported-vs-not for
+~~33 (85%)~~ **34 (87%)**: DEV (batch 7) 12/15 exact and 14/15 supported-vs-not;
+HELD-OUT (batch 13) ~~17/24~~ **19/24** exact and ~~19/24~~ **20/24**
+supported-vs-not (corrected 2026-12-28 in two steps. First, this card was not updated on
+2026-12-27, when two support rules moved S-535 and S-549 to their gold grades
+and the figures became 31/39 and 35/39 on all T4 items and 19/24 and 21/24
+on batch 13, as the README shows. Second, the support rules as they stood at `7fa016c`, published with the batch 15 result, no longer read "no hesitation" as a negation, so S-550, a distorted item with gold grade PARTIAL, moves from DOES_NOT_SUPPORT to SUPPORTS; supported-vs-not is
+now 34/39 and 20/24). 104 of the 116 paragraph-naming
+items pass every stage. The 12 that do not (the count and the table record the
+rules before 2026-12-27; under the rules in this repo S-535 and S-549 get their
+gold grades and S-550 is judged SUPPORTS):
 
 | failure mode | items | cause |
 |---|---|---|
@@ -206,6 +217,12 @@ changes the sense is out of their reach.
   judgment recurs across items.
 - **Corpus dependence.** A real judgment missing from every index a checker
   uses looks exactly like an invented one.
+- **Held-out stress set.** Batch 15's 30 items sit on 25 paragraphs from 7
+  judgments and include four distortion shapes the rules were known to miss,
+  so its result is a stress test, not a rate for real filings. One annotator
+  wrote its gold, and a second Claude session, grading blind without the
+  gold, agreed on all 30 labels and on 20 of 30 three-way grades (Cohen's kappa 0.19 on PARTIAL against
+  DOES_NOT_SUPPORT).
 
 ## Intended use
 

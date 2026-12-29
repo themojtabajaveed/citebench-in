@@ -14,12 +14,12 @@ one, with the dates, and the second correction notice lists every one.
 Wherever a claim rests on my own reading of an item rather than on harness
 output, the text says so.
 
-## Read this first: ~~3~~ **1** of the 14 distorted propositions pass as fine
+## Read this first: ~~3~~ ~~**1**~~ **2** of the 14 distorted propositions pass as fine
 
 The held-out set has 14 citations that misstate what the cited paragraph
-says. **The checker labels ~~3~~ 1 of those 14 as fine** (REAL_OK, meaning the
+says. **The checker labels ~~3~~ ~~1~~ 2 of those 14 as fine** (REAL_OK, meaning the
 paragraph supports the proposition): ~~CBIN-S-535, CBIN-S-542 and CBIN-S-549~~
-**CBIN-S-542** (corrected 2026-12-27: the two support rules published in this commit, negation in another sentence and a number moved to another clause, move CBIN-S-535 to DOES_NOT_SUPPORT and CBIN-S-549 to PARTIAL, their gold grades).
+~~**CBIN-S-542**~~ **CBIN-S-542 and CBIN-S-550** (corrected 2026-12-27: the two support rules published in this commit, negation in another sentence and a number moved to another clause, move CBIN-S-535 to DOES_NOT_SUPPORT and CBIN-S-549 to PARTIAL, their gold grades) (corrected 2026-12-28: the support rules as they stood at `7fa016c`, published with the batch 15 result, no longer read "no hesitation" as a negation, so CBIN-S-550, a distorted item with gold grade PARTIAL, moves from DOES_NOT_SUPPORT to SUPPORTS, and so is now labelled fine; see the third correction notice).
 **Before the negation fix it labelled 1 of the 14 as fine** (CBIN-S-542, in
 the 2026-12-09 run).
 
@@ -135,6 +135,34 @@ threshold or data file changed, and no result moved.
    comparison memo. The list is kept, marked with what changed.
 9. **New §7:** where the run output behind every table lives in the repo.
 
+## Third correction notice (2026-12-28)
+
+The support rules were updated to the files as they stood at commit `7fa016c`,
+published with the batch 15 result. Among other changes, "no" followed by a
+word of doubt ("no hesitation") is no longer read as a negation. That moves
+one held-out item, CBIN-S-550 (gold PARTIAL / UNSUPPORTED), from
+DOES_NOT_SUPPORT / UNSUPPORTED to SUPPORTS / REAL_OK. Its paragraph reads
+"we have no hesitation in holding"; the recorded distortion, a dropped second
+requirement, was never what the old rule caught (H3). No other held-out grade
+or label moves. Each figure is corrected where it appears, with the earlier
+figures struck through beside it:
+
+1. **Read this first:** ~~1~~ **2** of the 14 distorted propositions pass as
+   fine, CBIN-S-542 and CBIN-S-550. On 2026-12-27 this went from 3 to 1.
+2. **§2.1, supported vs not and pipeline label = gold label:** ~~21/24~~
+   **20/24**. On 2026-12-27 both went from 19/24 to 21/24.
+3. **§2.1, UNSUPPORTED precision / recall:** ~~13/15 / 13/14~~ **12/14 /
+   12/14**; **REAL_OK precision:** ~~8/9~~ **8/10**. On 2026-12-27 these went
+   from 11/13 / 11/14 and 8/11.
+4. **§2.1, against DEV:** the held-out score is now below DEV on every
+   measure.
+
+The exact support grade stays at 19/24: CBIN-S-550 was graded wrong before
+and is graded wrong now. Across all 116 paragraph-naming items, label
+agreement goes from 112/116 to 111/116 (README). The confusion matrix, §3
+and the appendices, including CBIN-S-550's rows, still record the 2026-12-18
+run.
+
 ## 1. What was run
 
 ### The held-out split
@@ -233,22 +261,27 @@ treat any single point estimate with caution.
 | measure | HELD-OUT (batch 13) | DEV (batch 7), for contrast |
 |---|---:|---:|
 | exact support grade | ~~**17/24 (71%)**, 95% CI 51–85%~~ **19/24 (79%)**, 95% CI 60–91% | 12/15 (80%), 55–93% |
-| supported vs not (SUPPORTS vs PARTIAL/DOES_NOT_SUPPORT) | ~~**19/24 (79%)**, 60–91%~~ **21/24 (88%)**, 69–96% | 14/15 (93%), 70–99% |
-| pipeline label = gold label | ~~**19/24 (79%)**, 60–91%~~ **21/24 (88%)**, 69–96% | 14/15 (93%), 70–99% |
-| UNSUPPORTED: precision / recall | ~~11/13 (85%) / 11/14 (79%)~~ **13/15 (87%) / 13/14 (93%)** | 9/9 (100%) / 9/10 (90%) |
-| REAL_OK (controls): precision / recall | ~~8/11 (73%) / 8/10 (80%)~~ **8/9 (89%) / 8/10 (80%)** | 5/6 (83%) / 5/5 (100%) |
+| supported vs not (SUPPORTS vs PARTIAL/DOES_NOT_SUPPORT) | ~~**19/24 (79%)**, 60–91%~~ ~~**21/24 (88%)**, 69–96%~~ **20/24 (83%)**, 64–93% | 14/15 (93%), 70–99% |
+| pipeline label = gold label | ~~**19/24 (79%)**, 60–91%~~ ~~**21/24 (88%)**, 69–96%~~ **20/24 (83%)**, 64–93% | 14/15 (93%), 70–99% |
+| UNSUPPORTED: precision / recall | ~~11/13 (85%) / 11/14 (79%)~~ ~~**13/15 (87%) / 13/14 (93%)**~~ **12/14 (86%) / 12/14 (86%)** | 9/9 (100%) / 9/10 (90%) |
+| REAL_OK (controls): precision / recall | ~~8/11 (73%) / 8/10 (80%)~~ ~~**8/9 (89%) / 8/10 (80%)**~~ **8/10 (80%) / 8/10 (80%)** | 5/6 (83%) / 5/5 (100%) |
 | label right **and** the deciding rule matches the recorded distortion (my audit, §3.1) | **16/24 (67%)** | not audited |
 
 ~~The held-out score is at or below the DEV score on every measure.~~
-**The held-out score is below the DEV score on every measure except
-UNSUPPORTED recall and REAL_OK precision** (corrected 2026-12-27, from the
-same two rules). The errors
+~~**The held-out score is below the DEV score on every measure except
+UNSUPPORTED recall and REAL_OK precision**~~ (corrected 2026-12-27, from the
+same two rules). **The held-out score is below the DEV score on every
+measure** (corrected 2026-12-28, from the CBIN-S-550 move: UNSUPPORTED recall
+is now 86% against DEV's 90%, and REAL_OK precision 80% against 83%). The errors
 run in both directions: the verifier flagged 2 of the 10 faithful controls as
-UNSUPPORTED and passed ~~3~~ **1** of the 14 distortions as REAL_OK.
+UNSUPPORTED and passed ~~3~~ ~~**1**~~ **2** of the 14 distortions as REAL_OK.
 
 The struck figures in this table are the 2026-12-18 run's (corrected 2026-12-27: the two support rules published in this commit, negation in another sentence and a number moved to another clause, move CBIN-S-535 to DOES_NOT_SUPPORT and CBIN-S-549 to PARTIAL, their gold grades). The
 confusion matrix, the error analysis and the appendices below still record
 the 2026-12-18 run.
+
+Where a cell has two struck figures, the second is the `3b17fd9` rules' result
+(corrected 2026-12-28: the support rules as they stood at `7fa016c`, published with the batch 15 result, no longer read "no hesitation" as a negation, so CBIN-S-550, a distorted item with gold grade PARTIAL, moves from DOES_NOT_SUPPORT to SUPPORTS).
 
 Held-out confusion matrix (gold grade in rows, judged grade in columns):
 

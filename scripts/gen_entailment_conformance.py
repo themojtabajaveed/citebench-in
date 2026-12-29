@@ -73,6 +73,33 @@ RULE_AB_PAIRS = [
     ("rule-b-faithful", "the appellant agreed to pay 50,000 to the respondent", "2024_12_543_558", 5),
     ("rule-b-shared-verb", "the appellant agreed to pay 15,000 to the son", "2024_12_543_558", 5),
     ("rule-b-number-absent", "the appellant agreed to pay 99 to the respondent", "2024_12_543_558", 5),
+    # Third rule pass (tests/test_rag_rules_ab.py).
+    ("rule-a-not-only-limit", "the parity with Adesh Kumar and Pramod Kashyap was clearly "
+     "distinguishable not only with respect to their role in the case in hand", "2024_5_561_566", 11),
+    ("rule-a-source-sentence", "the fact relating to the murder of Ajay Kumar Police Constable was a "
+     "relevant fact which ought to have been placed before the High Court", "2024_5_561_566", 11),
+    ("rule-a-two-part", "the appellant contended that the Family Court had become functus officio "
+     "following the dismissal of his divorce petition, and that the provisions of Section 26 of the "
+     "HMA do not permit granting of maintenance to an adult male child", "2024_12_543_558", 5),
+    ("rule-a-two-part-flipped", "the appellant contended that the Family Court had become functus "
+     "officio following the dismissal of his divorce petition, and that the provisions of Section 26 "
+     "of the HMA permit granting of maintenance to an adult male child", "2024_12_543_558", 5),
+    ("rule-a-two-part-one-sentence", "the provisions of Section 26 of the HMA do not permit "
+     "maintenance, but the adult male child is not covered by Section 26", "2024_12_543_558", 5),
+    ("rule-b-amount-swapped", "the Family Court granted Rs. 35,000 per month as pendente lite "
+     "maintenance to the wife and the son", "2024_12_543_558", 9),
+    ("rule-b-amount-faithful", "the Family Court granted Rs. 1,15,000 per month as pendente lite "
+     "maintenance to the wife and the son", "2024_12_543_558", 9),
+    ("rule-b-amount-in-words", "the Family Court granted Rupees one lakh fifteen thousand per month as "
+     "pendente lite maintenance to the wife and the son", "2024_12_543_558", 9),
+    ("rule-b-written-swapped", "maintenance to the son runs until he attains the age of two years or "
+     "becomes financially independent", "2024_12_543_558", 9),
+    ("rule-b-written-faithful", "maintenance to the son runs until he attains the age of 26 years or "
+     "becomes financially independent", "2024_12_543_558", 9),
+    ("rule-b-eight-weeks", "the arrears of maintenance to the wife and the son shall be paid within a "
+     "period of eight weeks", "2024_12_543_558", 16),
+    ("rule-b-sections-and-years", "the Sessions Judge convicted another accused Shree Dev under "
+     "Section 148 IPC in Sessions Trial No. 17 of 1997", "2024_9_37_53", 2),
 ]
 
 # Literal strings from tests/test_rag.py's rule tests.
@@ -169,6 +196,112 @@ EDGE_CASES = [
      "The claim of 9 workmen was accepted whereaſ the claim of 7 others was rejected, \u0130n WHİLE 7."),
     ("rule B: number in both clauses", "the claim of 7 workmen was accepted",
      "The claim of 7 workmen was accepted, while the claim of 7 others was rejected."),
+    # Third rule pass: negations that affirm.
+    ("not only ... but also", "the accused signed the panchnama in English and refused the documents",
+     "The accused not only signed the panchnama in English but also refused the documents."),
+    ("NOT ONLY upper case", "the accused signed the panchnama", "The accused NOT ONLY signed the panchnama."),
+    ("no doubt", "the trial court rightly convicted the appellant",
+     "We have no doubt that the trial court rightly convicted the appellant."),
+    ("no manner of doubt", "the trial court rightly convicted the appellant",
+     "There is no manner of doubt that the trial court rightly convicted the appellant."),
+    ("no reason to doubt", "the witness is reliable", "We see no reason to doubt that the witness is reliable."),
+    ("without any hesitation", "the Act applies to the parties",
+     "We hold without any hesitation that the Act applies to the parties."),
+    ("doubt four tokens away stays a negation", "the witness is reliable",
+     "There is no ground at all to doubt that the witness is reliable."),
+    ("cannot be denied", "the respondent owned the land", "It cannot be denied that the respondent owned the land."),
+    ("not be doubted", "the respondent owned the land", "It may not be doubted that the respondent owned the land."),
+    ("cannot be overemphasised", "the duty of the court is important",
+     "The duty of the court cannot be overemphasised; it is important."),
+    ("did not dispute stays a negation", "the respondent disputed the claim",
+     "The respondent did not dispute the claim."),
+    ("nothing but", "the transaction was a loan", "The transaction was nothing but a loan."),
+    ("nothing short of", "the order was a reversal", "The order was nothing short of a reversal."),
+    ("none other than", "the buyer was the respondent", "The buyer was none other than the respondent."),
+    ("no other than stays a negation", "the buyer was the respondent", "The buyer was no other than the respondent."),
+    # Third rule pass: how far a negation reaches (rule A).
+    ("reach: names do not count", "the appeal was dismissed and opposed by counsel",
+     "The appeal was dismissed. It was not opposed by Mr Arun Kumar Mehta and Mr Vijay Rao, senior counsel."),
+    ("reach: word before the negation", "the appeal was dismissed and the detenue sought relief",
+     "The appeal was dismissed. The detenue is not entitled to any relief."),
+    ("reach: fifth word", "the appeal was dismissed with zqk",
+     "The appeal was dismissed. It was not zqa zqb zqc zqd zqk."),
+    ("reach: sixth word", "the appeal was dismissed with zqk",
+     "The appeal was dismissed. It was not zqa zqb zqc zqd zqe zqk."),
+    ("reach: numbers do not count", "the appeal was dismissed with zqk",
+     "The appeal was dismissed. It was not zqa 12 zqb 13 zqc zqd zqk."),
+    ("reach: non-ASCII capital counts", "the appeal was dismissed with zqk",
+     "The appeal was dismissed. It was not zqa zqb zqc zqd Ézqe zqk."),
+    ("reach: Python-only whitespace splits words", "the appeal was dismissed with zqk",
+     "The appeal was dismissed. It was not zqa\x1cZqb zqc zqd zqe zqk."),
+    ("rule A: the source sentence decides", "the appeal was dismissed and the costs were awarded",
+     "The appeal was dismissed. The costs were awarded to the respondent. No costs of the appeal were sought."),
+    # Third rule pass: two-part propositions.
+    ("parts: and that", "the appeal was dismissed, and that no costs were awarded to anyone",
+     "The appeal was dismissed by the court. No costs were awarded to anyone."),
+    ("parts: AND THAT upper case, no comma", "the appeal was dismissed by the court AND THAT no costs were "
+     "awarded to the parties", "The appeal was dismissed by the court. No costs were awarded to the parties."),
+    ("parts: semicolon", "the appeal was dismissed by the court; no costs were awarded to anyone",
+     "The appeal was dismissed by the court. No costs were awarded to anyone."),
+    ("parts: but, short part", "the appeal was dismissed by the court, but the fine was not paid by him",
+     "The appeal was dismissed by the court. The fine was not paid by him."),
+    ("parts: but", "the appeal was dismissed by the court, but the fine was not paid by the accused",
+     "The appeal was dismissed by the court. The fine was not paid by the accused."),
+    ("parts: while, one part flipped", "the appeal was dismissed by the court, while the fine was paid by the accused",
+     "The appeal was dismissed by the court. The fine was not paid by the accused."),
+    ("parts: whereas", "the appeal was dismissed by the court, whereas the fine was not paid by the accused",
+     "The appeal was dismissed by the court. The fine was not paid by the accused."),
+    ("parts: Python-only whitespace in the break", "the appeal was dismissed by the court,\x1cand\x1cthat no "
+     "costs were awarded to the parties", "The appeal was dismissed by the court. No costs were awarded to the parties."),
+    ("parts: a short part is not split", "the appeal was dismissed by the court; no costs",
+     "The appeal was dismissed by the court. No costs."),
+    ("parts: three parts", "the appeal was dismissed by the court; the fine was paid by him; no costs were awarded to anyone",
+     "The appeal was dismissed by the court. The fine was paid by him. No costs were awarded to anyone."),
+    ("parts: both from one sentence", "the court did not allow the appeal, but the fine was reduced by half",
+     "The court did not allow the appeal, but the fine was reduced by half. Costs were awarded."),
+    # Third rule pass: numbers (rule B).
+    ("numbers: written, across sentences", "the costs are to be paid to the appellants within ten weeks",
+     "The costs are to be paid to the appellants within eight weeks. Proof of payment may be filed within ten weeks."),
+    ("numbers: written, faithful", "the costs are to be paid to the appellants within eight weeks",
+     "The costs are to be paid to the appellants within eight weeks. Proof of payment may be filed within ten weeks."),
+    ("numbers: TEN WEEKS upper case", "the costs are to be paid to the appellants within TEN WEEKS",
+     "The costs are to be paid to the appellants within eight weeks. Proof of payment may be filed within ten weeks."),
+    ("numbers: swapped areas", "land admeasuring 69 hectares to which 335 hectares were added",
+     "The land admeasuring 335 hectares to which an additional component of 69 hectares was added."),
+    ("numbers: dates", "the detenue was detained on 05.09.2023",
+     "The order was passed against the detenue on 05.09.2023 after which he was detained on 19.09.2023."),
+    ("numbers: date with slashes and ordinal date", "the order was passed on 5th September, 2023",
+     "The order was passed on 05/09/2023 and he was detained on 19-09-2023."),
+    ("numbers: month and a day in it", "the court stayed the judgment in March 2010",
+     "On 29th March 2010 the court stayed the judgment. On 2nd April 2010 it heard the parties."),
+    ("numbers: invalid date is skipped", "the court stayed the judgment on 45.13.2020",
+     "The court stayed the judgment on 01.01.2020."),
+    ("numbers: rupees in figures and words", "costs of Rupees ten lakhs were paid to the appellants",
+     "Costs of Rs.10,00,000/- (Rupees ten lakhs only) were paid to the appellants, and Rs. 5,00,000 to the State."),
+    ("numbers: rupee sign and per month", "the husband pays ₹35,000 per month to the wife",
+     "The husband pays ₹50,000 per month to the wife. He pays ₹35,000/- per month to the son."),
+    ("numbers: unit taken from the paragraph", "the husband pays 35,000 to the wife",
+     "The husband pays ₹50,000 to the wife. He pays ₹35,000 to the son."),
+    ("numbers: percent and per cent", "interest at 9 per cent per annum on the principal",
+     "Interest at 6% per annum on the principal. Interest at 9% per annum on the costs."),
+    ("numbers: western grouping and a list", "a fine of 1,000,000 was imposed on the company",
+     "A fine of 2,000,000 was imposed on the company. Paras 12,13 deal with 1,000,000 of the fine."),
+    ("numbers: decimal", "the wound measured 0.5 cm in the chest",
+     "The wound in the chest measured 0.2 cm. The wound in the leg measured 0.5 cm."),
+    ("numbers: very large", "a sum of 123456789012345678901 units was claimed by the bank",
+     "A sum of 123456789012345678902 units was claimed by the bank. 123456789012345678901 units were paid."),
+    ("numbers: two thousand crore", "the scheme of 2000 crore rupees was cleared by the cabinet",
+     "The scheme of 3000 crore rupees was cleared by the cabinet. 2000 crore rupees were spent."),
+    ("numbers: compound written", "the court examined twenty five witnesses for the prosecution",
+     "The court examined thirty five witnesses for the prosecution. Twenty five witnesses for the defence were heard."),
+    ("numbers: one of is not a quantity", "one of the witnesses for the prosecution was heard",
+     "Two witnesses for the prosecution were heard. One of the witnesses was absent."),
+    ("numbers: sections and years are not compared", "the accused was convicted under Section 302 in 1997",
+     "The accused was convicted under Section 304 in 1993. Section 302 was invoked in 1997."),
+    ("numbers: non-ASCII digits are not numbers", "the court examined \u0663 witnesses for the defence",
+     "The court examined 3 witnesses for the defence. 4 witnesses were heard."),
+    ("numbers: dotted I", "the court examined 3 \u0130tems for the defence",
+     "The court examined 4 \u0130tems for the defence. 3 \u0130tems were heard."),
 ]
 
 
@@ -220,7 +353,7 @@ def rule_of(j: SupportJudgment) -> str:
         return "scope_restricted"
     if "; proposition uses an absolute (" in j.reason:
         return "absolute_vs_conditional"
-    if "' sits in another number's clause, not in the clause of " in j.reason:
+    if "; in the paragraph '" in j.reason and "' goes with '" in j.reason:
         return "number_predicate"
     if "; paragraph conjoins '" in j.reason:
         return "dropped_conjunct"

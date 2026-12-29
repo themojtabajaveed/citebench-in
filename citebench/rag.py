@@ -262,9 +262,50 @@ _CASE_NUMBER_NO = re.compile(
 )
 
 
+# Negations that do not deny the claim around them ("Rule A" fix, 3rd pass).
+# A negation word is left out of the negation rules when it is part of:
+# - "not only ... (but also)": additive, it asserts both parts;
+# - an affirming negation of doubt: "no doubt", "no manner of doubt", "without
+#   any hesitation", "no reason to doubt" ("no"/"without" and, within the next
+#   AFFIRM_WINDOW tokens, a word of doubt), and the passive "cannot be denied",
+#   "not be doubted", "cannot be overemphasised";
+# - a restrictive phrase that names what is the case: "nothing but X",
+#   "nothing short of X", "nothing less than X", "nothing other than X",
+#   "nothing else but X", "none other than X".
+# The verb forms "did not dispute", "did not deny" stay negations: they deny an
+# act of a party, and the proposition may be about that act.
+AFFIRM_WINDOW = 3
+DOUBT_NOUNS = frozenset({"doubt", "doubts", "hesitation"})
+DOUBT_PARTICIPLES = frozenset({
+    "denied", "disputed", "doubted", "gainsaid", "overemphasised", "overemphasized",
+    "overstated", "questioned"})
+RESTRICTIVE_AFTER_NOTHING = frozenset({"but", "short", "less", "other", "else"})
+
+
+def _neutral_negation(toks: list[str], i: int) -> bool:
+    """Whether the negation word toks[i] is one of the affirming constructions above."""
+    t = toks[i]
+    nxt = toks[i + 1] if i + 1 < len(toks) else ""
+    if t == "not" and nxt == "only":
+        return True
+    if t in ("no", "without") and any(w in DOUBT_NOUNS for w in toks[i + 1:i + 1 + AFFIRM_WINDOW]):
+        return True
+    if t in ("not", "cannot") and nxt == "be" and i + 2 < len(toks) and toks[i + 2] in DOUBT_PARTICIPLES:
+        return True
+    if t == "nothing" and nxt in RESTRICTIVE_AFTER_NOTHING:
+        return True
+    if t == "none" and nxt == "other" and i + 2 < len(toks) and toks[i + 2] == "than":
+        return True
+    return False
+
+
 def _negation_tokens(text: str) -> list[str]:
-    """Tokens of ``text`` for the negation rules, with case-number "No." left out."""
-    return tok(_CASE_NUMBER_NO.sub(" ", str(text or "")))
+    """Tokens of ``text`` for the negation rules, with case-number "No." left
+    out and the negation words of the affirming constructions above replaced
+    by "" (so that positions are kept)."""
+    toks = tok(_CASE_NUMBER_NO.sub(" ", str(text or "")))
+    return ["" if t in NEGATIONS and _neutral_negation(toks, i) else t
+            for i, t in enumerate(toks)]
 
 
 def _negated(text: str) -> bool:
@@ -343,14 +384,54 @@ def _dropped_conjunct(proposition: str, best_sentence: str) -> str | None:
     return None
 
 
+# How far a negation reaches, for rule A: the next NEGATION_SCOPE content words
+# after it in the sentence. Words that start with a capital letter (names,
+# "Court") and numbers do not count towards the limit, so that a list of names
+# ("has not been opposed by Mr Kapil Sibal and Mr Vijay Hansaria, senior counsel")
+# does not end the reach before the noun it qualifies.
+NEGATION_SCOPE = 5
+_CAPITALISED = re.compile(r"^[^A-Za-z0-9]*[A-Z]")
+
+
+def _negation_reach(sentence: str) -> set[str]:
+    """Stems of the words that an (affirming-construction-free) negation of
+    ``sentence`` reaches: from the word after each negation, until
+    NEGATION_SCOPE countable content words have been seen or the sentence ends."""
+    words = []                                   # (token, capitalised)
+    for w in _CASE_NUMBER_NO.sub(" ", str(sentence or "")).split():
+        cap = bool(_CAPITALISED.match(w))
+        words.extend((t, cap) for t in tok(w))
+    toks = [t for t, _ in words]
+    reach: set[str] = set()
+    for i, t in enumerate(toks):
+        if t not in NEGATIONS or _neutral_negation(toks, i):
+            continue
+        seen = 0
+        for t2, cap in words[i + 1:]:
+            if seen >= NEGATION_SCOPE:
+                break
+            if t2 in STOPWORDS or t2 in NEGATIONS:
+                continue
+            reach.add(_stem(t2))
+            if not cap and not t2.isdigit():
+                seen += 1
+    return reach
+
+
 def _negated_elsewhere(proposition: str, prop: set[str], sents: list[str],
                        best: str) -> str | None:
     """Rule A, negation across sentences: when the proposition is not negated,
     a sentence of the paragraph other than the best-matching one that holds a
-    proposition content word the best sentence lacks, and is negated ("The
-    appeals are dismissed. There shall be no order as to costs." cited as
-    "dismissed with costs"). Returns that word (the first in sorted order) for
-    the first such sentence, in paragraph order.
+    proposition content word the best sentence lacks, within the reach of one
+    of its negations (``_negation_reach``): "The appeals are dismissed. There
+    shall be no order as to costs." cited as "dismissed with costs". Only the
+    sentence that holds the most of the lacking words is looked at (the first
+    of equals, in paragraph order): that is where the rest of the proposition
+    comes from. Returns the reached word, the first in sorted order.
+
+    The word has to be reached by the negation, not only to share its
+    sentence: "the detenue is not entitled to any relief" does not negate
+    "detenue", which stands before the negation.
 
     Only this direction is checked. The other one (a negated proposition and
     an unnegated other sentence) cannot add a contradiction once the best
@@ -361,67 +442,289 @@ def _negated_elsewhere(proposition: str, prop: set[str], sents: list[str],
         return None
     lacking = prop - content_tokens(best)
     skip = sents.index(best) if best in sents else -1
-    for k, s in enumerate(sents):
-        if k == skip:
-            continue
-        held = sorted(lacking & content_tokens(s))
-        if held and _negated(s):
-            return held[0]
+    others = [s for k, s in enumerate(sents) if k != skip and lacking & content_tokens(s)]
+    if not others:
+        return None
+    source = max(others, key=lambda s: len(lacking & content_tokens(s)))
+    held = sorted(lacking & content_tokens(source) & _negation_reach(source))
+    return held[0] if held else None
+
+
+# A proposition of two parts ("X, and that Y"; "X; Y"; "X, but Y"; "X, while Y";
+# "X, whereas Y") is checked for negation part by part, each part against its
+# own best-matching sentence. ASCII classes, not re.I, so that
+# demo/entailment.js matches it exactly.
+_PART_BREAK = re.compile(
+    r",\s*[Aa][Nn][Dd]\s+[Tt][Hh][Aa][Tt]\s+|\s+[Aa][Nn][Dd]\s+[Tt][Hh][Aa][Tt]\s+|;\s*"
+    r"|,\s*(?:[Bb][Uu][Tt]|[Ww][Hh][Ii][Ll][Ee]|[Ww][Hh][Ee][Rr][Ee][Aa][Ss])\s+")
+MIN_PART_WORDS = 3
+
+
+def _parts(proposition: str) -> list[str]:
+    """The parts of a two-part (or longer) proposition, or [proposition] when
+    it has one part or a part would have under MIN_PART_WORDS content words."""
+    parts = [x for x in _PART_BREAK.split(proposition) if x.strip()]
+    if len(parts) < 2 or any(len(content_tokens(x)) < MIN_PART_WORDS for x in parts):
+        return [proposition]
+    return parts
+
+
+def _best_sentence(ptoks: set[str], sents: list[str]) -> str:
+    return max(sents, key=lambda s: (len(ptoks & content_tokens(s)), -len(s)))
+
+
+def _polarity_checks(proposition: str, best: str, sents: list[str]) -> list[tuple[str, str, str]]:
+    """What rule 2 compares: (proposition text, paragraph sentence, where),
+    in order. A one-part proposition is compared, whole, with the best
+    sentence. Each part of a longer one (``_parts``) goes with its own best
+    sentence; the parts that go with the same sentence are compared with it
+    together (joined by a space), so that "X does not apply, but rather Y",
+    which comes from one sentence, is not split. When every part goes with
+    one sentence, the whole proposition is compared with the best sentence."""
+    parts = _parts(proposition)
+    groups: dict[str, list[str]] = {}
+    for part in parts:
+        groups.setdefault(_best_sentence(content_tokens(part), sents), []).append(part)
+    if len(groups) < 2:
+        return [(proposition, best, "")]
+    n = len(groups)
+    return [(" ".join(ps), s, f" for part {k} of {n} of the proposition")
+            for k, (s, ps) in enumerate(groups.items(), 1)]
+
+
+# --- rule B: numbers and what they go with ----------------------------------------
+#
+# A number in the text is a "mention": its value, its unit and the words next to
+# it. The value is the same for "10 weeks", "ten weeks"; "Rs. 10,00,000",
+# "Rupees ten lakhs" and "₹10 lakh"; "05.09.2023" and "5th September, 2023".
+# The unit says what the number counts: the word after it ("weeks", "hectares",
+# "workmen"), a currency before it ("Rs", "₹", "Rupees"), a label before it
+# ("Section", "Article", "para", "No": "§section" and so on), "date", "yyyy" for
+# a bare year, or "" (a bare number). A labelled number or a bare year names a
+# provision, a party or a statute ("Evidence Act, 1872"), not a quantity, and
+# these and bare numbers are compared with nothing: they are left to the
+# dropped-conjunct and missing-number rules. A month ("March 2010") is the same
+# value as a day in it. Two mentions are compared only when
+# their units are the same. Each mention keeps, per side, up to NUMBER_CONTEXT
+# content words read outward from it inside its sentence, stopping at another
+# mention, so that which predicate a number belongs to does not depend on
+# punctuation. A restatement of the same amount right after it ("Rs.10,00,000/-
+# (Rupees ten lakhs only)") is one mention, and a "per month" or "per annum"
+# after a unit belongs to the mention.
+NUMBER_CONTEXT = 3
+NUMBER_WORDS = {w: i for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+    "fifteen sixteen seventeen eighteen nineteen".split())}
+NUMBER_WORDS.update({w: 10 * i for i, w in enumerate(
+    "twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)})
+MULTIPLIERS = {"hundred": 100, "thousand": 1000, "lakh": 100000, "lakhs": 100000,
+               "lac": 100000, "lacs": 100000, "crore": 10 ** 7, "crores": 10 ** 7,
+               "million": 10 ** 6, "billion": 10 ** 9}
+MONTHS = {m: i for i, m in enumerate(
+    "january february march april may june july august september october november december"
+    .split(), 1)}
+CURRENCY = frozenset({"rs", "rupees", "rupee", "inr"})
+NUMBER_LABELS = frozenset("""
+section sections article articles para paras paragraph paragraphs rule rules clause clauses
+order no nos item items schedule chapter regulation regulations form exhibit
+""".split())
+_NUMBER_NOISE = frozenset({"only", "st", "nd", "rd", "th", "percent", "per"})
+# Tokens for the number rule, on the lowercased text: a numeric date, a number
+# with Indian or Western digit grouping, a plain or decimal number, an ordinal,
+# a word. ASCII classes so that demo/entailment.js matches it exactly.
+_NUMBER_TOKEN = re.compile(
+    r"(?<![a-z0-9])[0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{4}(?![0-9])"
+    r"|(?<![a-z0-9])[0-9]{1,3}(?:,[0-9]{2})*,[0-9]{3}(?![0-9])"
+    r"|(?<![a-z0-9])[0-9]{1,3}(?:,[0-9]{3})+(?![0-9])"
+    r"|[0-9]+(?:\.[0-9]+)?(?:st|nd|rd|th)?(?![a-z0-9])"
+    r"|[a-z0-9]+")
+
+
+@dataclass(frozen=True)
+class NumberMention:
+    value: str
+    unit: str
+    text: str                        # the mention's tokens, joined by spaces
+    left: tuple[str, ...]            # stems, nearest first
+    right: tuple[str, ...]
+
+
+def _is_number_word(t: str) -> bool:
+    return t in NUMBER_WORDS or t in MULTIPLIERS
+
+
+def _context_word(t: str) -> bool:
+    return (len(t) > 1 and t.isalpha() and t not in STOPWORDS and t not in NEGATIONS and not _is_number_word(t)
+            and t not in MONTHS and t not in CURRENCY and t not in _NUMBER_NOISE)
+
+
+def _number_tokens(text: str) -> list[str]:
+    text = str(text or "").replace("₹", " rs ").replace("%", " percent ").lower()
+    return _NUMBER_TOKEN.findall(text.replace("per cent", "percent"))
+
+
+def _plain_number(t: str) -> str | None:
+    """The value of a numeric token (no date): '10,00,000' -> '1000000', '05' -> '5',
+    '18th' -> '18', '9.5' -> '9.5'."""
+    t = re.sub(r"(?:st|nd|rd|th)$", "", t)
+    if re.fullmatch(r"[0-9]+(?:,[0-9]+)*", t):
+        return str(int(t.replace(",", "")))
+    if re.fullmatch(r"[0-9]+\.[0-9]+", t):
+        return t
     return None
 
 
-# Clause breaks for the number rule: "while", "whereas", ";" and ", and".
-# ASCII classes, not \b and re.I, so that demo/entailment.js matches it exactly.
-_CLAUSE_BREAK = re.compile(
-    r"(?<![A-Za-z0-9_])(?:[Ww][Hh][Ii][Ll][Ee]|[Ww][Hh][Ee][Rr][Ee][Aa][Ss])(?![A-Za-z0-9_])"
-    r"|;|,\s+[Aa][Nn][Dd](?![A-Za-z0-9_])"
-)
+def _date_value(d: int, m: int, y: int) -> str | None:
+    if 1 <= d <= 31 and 1 <= m <= 12:
+        return f"{y:04d}-{m:02d}-{d:02d}"
+    return None
 
 
-def _clauses(text: str) -> list[str]:
-    return _CLAUSE_BREAK.split(text)
+def _mentions(sentence: str) -> list[NumberMention]:
+    toks = _number_tokens(sentence)
+    raw = []                                     # [start, end, value, kind]
+    i = 0
+    while i < len(toks):
+        t = toks[i]
+        m = re.fullmatch(r"([0-9]{1,2})[./-]([0-9]{1,2})[./-]([0-9]{4})", t)
+        if m:
+            v = _date_value(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+            if v:
+                raw.append([i, i, v, "date"])
+            i += 1
+            continue
+        v = _plain_number(t)
+        if v is not None:
+            # "5th September, 2023", "5 September 2023": a date
+            if (i + 2 < len(toks) and toks[i + 1] in MONTHS and re.fullmatch(r"[0-9]{4}", toks[i + 2])
+                    and "." not in v):
+                dv = _date_value(int(v), MONTHS[toks[i + 1]], int(toks[i + 2]))
+                if dv:
+                    raw.append([i, i + 2, dv, "date"])
+                    i += 3
+                    continue
+            end = i
+            if "." not in v and not t[-1].isalpha() and i + 1 < len(toks) and toks[i + 1] in MULTIPLIERS:
+                v = str(int(v) * MULTIPLIERS[toks[i + 1]])
+                end = i + 1
+            raw.append([i, end, v, "num"])
+            i = end + 1
+            continue
+        if t in MONTHS and i + 1 < len(toks) and re.fullmatch(r"[0-9]{4}", toks[i + 1]):
+            raw.append([i, i + 1, f"{int(toks[i + 1]):04d}-{MONTHS[t]:02d}", "date"])
+            i += 2
+            continue
+        if t in NUMBER_WORDS:                    # "ten", "sixty five", "ten lakhs", "two hundred"
+            total, cur, j = 0, NUMBER_WORDS[t], i + 1
+            while j < len(toks) and _is_number_word(toks[j]):
+                w = toks[j]
+                if w in NUMBER_WORDS:
+                    cur += NUMBER_WORDS[w]
+                elif w == "hundred":
+                    cur *= 100
+                else:
+                    total += cur * MULTIPLIERS[w]
+                    cur = 0
+                j += 1
+            raw.append([i, j - 1, str(total + cur), "word"])
+            i = j
+            continue
+        i += 1
 
+    spans = []                                   # [start, end, value, unit]
+    for a, b, v, kind in raw:
+        unit = ""
+        nxt = toks[b + 1] if b + 1 < len(toks) else ""
+        prev = toks[a - 1] if a > 0 else ""
+        if kind == "date":
+            unit = "date"
+        elif prev in CURRENCY:
+            unit, a = "rs", a - 1
+        elif prev in NUMBER_LABELS:
+            unit, a = "§" + _stem(prev), a - 1
+        elif nxt in CURRENCY:
+            unit, b = "rs", b + 1
+        elif kind == "num" and a == b and re.fullmatch(r"(?:18|19|20)[0-9]{2}", toks[a]):
+            unit = "yyyy"                        # a bare year, "of 2019 filed"
+        elif nxt == "percent" or _context_word(nxt):
+            unit, b = _stem(nxt), b + 1
+        if kind == "word" and not unit:
+            continue                             # "one of", "two or three": not a quantity
+        if unit and b + 2 < len(toks) and toks[b + 1] == "per" and toks[b + 2].isalpha():
+            b += 2                               # "Rs 35,000 per month", "12% per annum"
+        if spans and spans[-1][1] == a - 1 and spans[-1][2] == v and (
+                spans[-1][3] == unit or not unit or not spans[-1][3]):
+            spans[-1][1] = b                     # a restatement of the same amount
+            spans[-1][3] = spans[-1][3] or unit
+            continue
+        spans.append([a, b, v, unit])
 
-def _neighbours(tokens: list[str], i: int) -> list[str]:
-    """The nearest word on each side of tokens[i] that is not a stopword, a
-    negation or a number, stemmed: left first, then right."""
+    inside = {}
+    for k, (a, b, _, _) in enumerate(spans):
+        for j in range(a, b + 1):
+            inside[j] = k
     out = []
-    for rng in (range(i - 1, -1, -1), range(i + 1, len(tokens))):
-        for j in rng:
-            t = tokens[j]
-            if t not in STOPWORDS and t not in NEGATIONS and not t.isdigit():
-                out.append(_stem(t))
-                break
+    for k, (a, b, v, unit) in enumerate(spans):
+        sides = []
+        for rng in (range(a - 1, -1, -1), range(b + 1, len(toks))):
+            ctx = []
+            for j in rng:
+                if j in inside or len(ctx) >= NUMBER_CONTEXT:
+                    break
+                if _context_word(toks[j]):
+                    ctx.append(_stem(toks[j]))
+            sides.append(tuple(ctx))
+        out.append(NumberMention(v, unit, " ".join(toks[a:b + 1]), sides[0], sides[1]))
     return out
 
 
-def _misbound_number(proposition: str, sents: list[str]) -> tuple[str, str] | None:
-    """Rule B, a number bound to its predicate. For each number of the
-    proposition that a paragraph sentence also has, that sentence is split
-    into clauses (``_CLAUSE_BREAK``). If a word next to the number in the
-    proposition's own clause is in none of the clauses that hold the number,
-    but is in a clause that holds another number, the proposition has moved
-    the number to another predicate ("the claim of 53 workmen was accepted,
-    while the claim of 42 others was rejected" cited as "42 workmen ... were
-    accepted"). Returns (word, number) for the first hit:
-    numbers in sorted order, then sentences in paragraph order, then the
-    proposition's occurrences of the number, left word before right."""
-    pclauses = [tok(c) for c in _clauses(proposition)]
-    numbers = sorted({t for c in pclauses for t in c if t.isdigit()})
-    for n in numbers:
-        words = [w for c in pclauses for i, t in enumerate(c) if t == n
-                 for w in _neighbours(c, i)]
-        for s in sents:
-            clauses = [tok(c) for c in _clauses(s)]
-            own = [c for c in clauses if n in c]
-            if not own:
+def _same_value(a: str, b: str) -> bool:
+    """Equal values; a month ("2010-03") is also the same as a day in it ("2010-03-29")."""
+    return a == b or a.startswith(b + "-") or b.startswith(a + "-")
+
+
+def _misbound_number(proposition: str, sents: list[str]) -> tuple[str, str, str] | None:
+    """Rule B, a number bound to the wrong words. For each number mention of
+    the proposition (``_mentions``), its anchors are the nearest content word
+    on its left and the nearest on its right. Paragraph mentions of the same
+    unit are split into those with the same value and those with another. The
+    rule fires when no same-value mention has an anchor on the same side
+    within its context, and a mention with another value does: "paid to the
+    appellants within ten weeks" against "to be paid to the appellants within
+    eight weeks ... Proof of payment ... within ten weeks"; "land admeasuring 69
+    hectares" against "land admeasuring 335 hectares to which an additional
+    component of 69 hectares". Sentences of the paragraph are all searched.
+
+    A proposition number with no unit of its own ("agreed to pay 15,000")
+    takes the unit of the paragraph mentions of the same value, when they
+    have one unit. Returns (anchor word, other mention, proposition mention)
+    for the first hit: proposition mentions in order, left anchor before
+    right, paragraph mentions in order."""
+    para = [m for s in sents for m in _mentions(s)]
+    for pm in (m for s in (_sentences(proposition) or [proposition]) for m in _mentions(s)):
+        unit = pm.unit
+        if not unit:
+            units = {q.unit for q in para if _same_value(q.value, pm.value)}
+            if len(units) != 1:
                 continue
-            mine = set().union(*(content_tokens(" ".join(c)) for c in own))
-            others = [content_tokens(" ".join(c))
-                      for c in clauses if n not in c and any(t.isdigit() for t in c)]
-            for w in words:
-                if w not in mine and any(w in ctoks for ctoks in others):
-                    return w, n
+            unit = units.pop()
+        if not unit or unit.startswith("§") or unit == "yyyy":
+            continue
+        same = [q for q in para if q.unit == unit and _same_value(q.value, pm.value)]
+        other = [q for q in para if q.unit == unit and not _same_value(q.value, pm.value)]
+        if not other:
+            continue
+        anchors = [(w, "left") for w in pm.left[:1]] + [(w, "right") for w in pm.right[:1]]
+
+        def hits(q: NumberMention) -> list[str]:
+            return [w for w, side in anchors if w in (q.left if side == "left" else q.right)]
+
+        if any(hits(q) for q in same):
+            continue
+        for q in other:
+            h = hits(q)
+            if h:
+                return h[0], q.text, pm.text
     return None
 
 
@@ -431,14 +734,17 @@ def judge_support(proposition: str, paragraph: str) -> SupportJudgment:
     1. under PARTIAL_COVERAGE of the proposition's content words in the
        paragraph: DOES_NOT_SUPPORT (the paragraph is about something else);
     2. negation in one of proposition / best-matching sentence but not the
-       other: DOES_NOT_SUPPORT (the paragraph says the opposite);
+       other: DOES_NOT_SUPPORT (the paragraph says the opposite). A
+       proposition of two or more parts ("X, and that Y") is compared part
+       by part, each with its own best sentence (``_polarity_checks``);
     3. scope-restricting qualifier in the proposition absent from the
        paragraph ("only", "solely", etc.): PARTIAL;
     4. absolute negator in the proposition ("never", "always") weakened by
        a conditional in the best-matching sentence ("if", "however"): PARTIAL;
-    5. a number of the proposition that the paragraph also has, whose
-       neighbouring proposition word sits in another number's clause of the
-       paragraph sentence instead of its own (``_misbound_number``): PARTIAL;
+    5. a number of the proposition whose nearest words go, in the paragraph,
+       with another number of the same unit and with no mention of its own
+       value (``_misbound_number``; written numbers, amounts and dates
+       included, across sentences): PARTIAL;
     6. a number/section reference in the best-matching sentence conjoined
        with another number that the proposition drops: PARTIAL;
     7. under SUPPORTS_COVERAGE, or a number in the proposition missing from
@@ -446,9 +752,13 @@ def judge_support(proposition: str, paragraph: str) -> SupportJudgment:
     8. otherwise SUPPORTS.
 
     Rule 2 also looks past the best-matching sentence when the proposition
-    is not negated: another sentence of the paragraph that holds a
-    proposition word the best sentence lacks, and is negated, also gives
-    DOES_NOT_SUPPORT (``_negated_elsewhere``).
+    is not negated: the other sentence that holds most of the proposition
+    words the best sentence lacks gives DOES_NOT_SUPPORT when one of its
+    negations reaches such a word (``_negated_elsewhere``).
+
+    The negation rules (2 and 4) skip negations that affirm: "not only",
+    "no doubt", "no hesitation", "cannot be denied", "nothing but", "none
+    other than" (``_neutral_negation``).
     """
     prop = content_tokens(proposition)
     para = content_tokens(paragraph)
@@ -456,17 +766,19 @@ def judge_support(proposition: str, paragraph: str) -> SupportJudgment:
     coverage = len(found) / len(prop) if prop else 0.0
     missing = tuple(sorted(prop - para))
     sents = _sentences(paragraph) or [paragraph]
-    best = max(sents, key=lambda s: (len(prop & content_tokens(s)), -len(s)))
+    best = _best_sentence(prop, sents)
     pct = f"{coverage:.0%} of the proposition's content words are in the paragraph"
     numbers = sorted(t for t in prop if t.isdigit() and t not in para)
 
     if coverage < PARTIAL_COVERAGE:
         return SupportJudgment(Support.DOES_NOT_SUPPORT, coverage, missing, best,
                                f"only {pct}")
-    if _negated(proposition) != _negated(best):
-        side = "paragraph" if _negated(best) else "proposition"
-        return SupportJudgment(Support.DOES_NOT_SUPPORT, coverage, missing, best,
-                               f"{pct}, but only the {side} is negated in the best-matching sentence")
+    for text, pbest, where in _polarity_checks(proposition, best, sents):
+        if _negated(text) != _negated(pbest):
+            side = "paragraph" if _negated(pbest) else "proposition"
+            return SupportJudgment(Support.DOES_NOT_SUPPORT, coverage, missing, best,
+                                   f"{pct}, but only the {side} is negated in the best-matching "
+                                   f"sentence{where}")
     word = _negated_elsewhere(proposition, prop, sents, best)
     if word:
         return SupportJudgment(Support.DOES_NOT_SUPPORT, coverage, missing, best,
@@ -487,10 +799,10 @@ def judge_support(proposition: str, paragraph: str) -> SupportJudgment:
 
     misbound = _misbound_number(proposition, sents)
     if misbound:
-        word, n = misbound
+        word, theirs, ours = misbound
         return SupportJudgment(Support.PARTIAL, coverage, missing, best,
-                               f"{pct}; in the paragraph '{word}' sits in another number's clause, "
-                               f"not in the clause of {n}")
+                               f"{pct}; in the paragraph '{word}' goes with '{theirs}', "
+                               f"not with '{ours}'")
 
     dropped = _dropped_conjunct(proposition, best)
     if dropped:

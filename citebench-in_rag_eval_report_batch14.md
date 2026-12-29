@@ -22,6 +22,24 @@ available to a researcher on request.
 | pipeline label = gold label | 22/30 (73%) |
 | faithful controls graded SUPPORTS | 3/6 |
 
+**Correction note (2026-12-28).** This note corrects none of the figures
+above. It says what they mean.
+
+1. **The base rate.** 24 of the 30 items are unsupported, so a checker that
+   always answered "unsupported" would get 24/30 labels right. This report's
+   label figure is 22/30, below that line.
+2. **The blind second read.** Another Claude session, given the judgments and
+   not the gold, graded all 30 items before the gold was opened. Its grades
+   matched the gold on 23 of 30 exact grades and 29 of 30 labels. After
+   reading the gold it changed one grade, CBIN-S-567 from SUPPORTS to PARTIAL,
+   to match how it had graded the same dropped clause elsewhere. With that
+   change it agrees on all 30 labels, and every remaining difference is
+   between PARTIAL and DOES_NOT_SUPPORT. Against its revised grades the same
+   run scores 16 of 30 exact.
+3. **What to rely on.** Supported versus not (the label row above) is the
+   figure this report stands on. The exact-grade figure depends on one
+   reader's choice between PARTIAL and DOES_NOT_SUPPORT.
+
 ## By distortion type
 
 Exact support grade, per type of distortion:
