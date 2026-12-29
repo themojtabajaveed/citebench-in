@@ -171,7 +171,7 @@ supported-vs-not (corrected 2026-12-28 in two steps. First, this card was not up
 2026-12-27, when two support rules moved S-535 and S-549 to their gold grades
 and the figures became 31/39 and 35/39 on all T4 items and 19/24 and 21/24
 on batch 13, as the README shows. Second, the support rules as they stood at `7fa016c`, published with the batch 15 result, no longer read "no hesitation" as a negation, so S-550, a distorted item with gold grade PARTIAL, moves from DOES_NOT_SUPPORT to SUPPORTS; supported-vs-not is
-now 34/39 and 20/24). 104 of the 116 paragraph-naming
+now 34/39 and 20/24). A blind second read on 2026-12-29 agrees with the labels on 19 of 24 items and with the exact grades on 11 of 24. The gap sits between PARTIAL and DOES_NOT_SUPPORT, where the gold grades a contradicted "never" as not supported and a contradicted "only" or "solely" as PARTIAL. Rely on the label figure. 104 of the 116 paragraph-naming
 items pass every stage. The 12 that do not (the count and the table record the
 rules before 2026-12-27; under the rules in this repo S-535 and S-549 get their
 gold grades and S-550 is judged SUPPORTS):
