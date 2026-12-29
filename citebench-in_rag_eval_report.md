@@ -76,13 +76,15 @@ Exact grade: 12/15 (80%). Supported vs not: 14/15 (93%).
 
 ### HELD-OUT (batch 13, S-528 .. S-551)
 
-Exact grade: 17/24 (71%). Supported vs not: 19/24 (79%).
+Exact grade: ~~17/24 (71%)~~ **19/24 (79%)**. Supported vs not: ~~19/24 (79%)~~ **20/24 (83%)** (corrected 2026-12-29: this line still carried the 2026-12-18 run's figures. The two support rules published 2026-12-27, negation in another sentence and a number moved to another clause, move CBIN-S-535 and CBIN-S-549 to their gold grades; the support rules as they stood at `7fa016c`, published with the batch 15 result, no longer read "no hesitation" as a negation, so CBIN-S-550 moves from DOES_NOT_SUPPORT to SUPPORTS. The README publishes the same figures.)
 
 | gold \ judged | SUPPORTS | PARTIAL | DOES_NOT_SUPPORT |
 |---|---:|---:|---:|
 | SUPPORTS | 8 | 1 | 1 |
 | PARTIAL | 2 | 8 | 1 |
 | DOES_NOT_SUPPORT | 1 | 1 | 1 |
+
+The matrix and the per-item table below are the 2026-12-18 run's grades. Only the summary line above is brought up to date.
 
 | item | set | gold | judged | coverage | cited ¶ BM25 rank | reason |
 |---|---|---|---|---:|---:|---|
