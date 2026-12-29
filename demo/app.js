@@ -20,6 +20,12 @@
     ["supports", "Otherwise", "SUPPORTS"]
   ];
 
+  // The intro's rule count is read from RULES; "Otherwise" is the fallback, not a rule.
+  var NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine",
+                      "Ten", "Eleven", "Twelve"];
+  var ruleCount = RULES.filter(function (r) { return r[0] !== "supports"; }).length;
+  document.getElementById("rule-count").textContent = NUMBER_WORDS[ruleCount] || String(ruleCount);
+
   var VERDICT_LABEL = {
     entailed: "Entailed",
     scope_restricted: "Scope restricted",

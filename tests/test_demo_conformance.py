@@ -69,3 +69,20 @@ def test_demo_makes_no_network_calls():
     html = (DEMO / "index.html").read_text(encoding="utf-8")
     assert re.findall(r'<script src="([^"]+)"', html) == ["examples.js", "entailment.js", "app.js"]
     assert "connect-src 'none'" in html
+
+
+def test_stated_counts_match_the_code():
+    # The demo's rule list (demo/app.js RULES) names every rule of the judge, and
+    # the intro's static count matches it ("Otherwise" is the fallback, not a rule).
+    app = (DEMO / "app.js").read_text(encoding="utf-8")
+    listed = re.findall(r'^\s*\["([a-z_]+)", "', app.split("var RULES = [", 1)[1].split("];", 1)[0], re.M)
+    assert set(listed) == set(VERDICT_OF_RULE) and listed[-1] == "supports"
+    words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"]
+    html = (DEMO / "index.html").read_text(encoding="utf-8")
+    assert f'<span id="rule-count">{words[len(listed) - 1]}</span> fixed lexical rules' in html
+    # The README's conformance paragraph states the case counts of the committed file.
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    cases = build()["cases"]
+    assert f"runs the Python judge over {len(cases)} cases" in readme
+    recorded = sum("/recorded-para-" in c["id"] for c in cases)
+    assert f"every T4 item with a recorded paragraph quote ({recorded})" in readme

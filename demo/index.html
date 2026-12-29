@@ -110,7 +110,7 @@
   <header>
     <div class="badge">citebench-in · offline demo</div>
     <h1>Does the passage support the citation?</h1>
-    <p>Paste the proposition a citation is offered for and the paragraph it points to. Seven fixed lexical rules,
+    <p>Paste the proposition a citation is offered for and the paragraph it points to. <span id="rule-count">Eight</span> fixed lexical rules,
        ported from the Python verifier, return a verdict and the rule that decided it. Nothing leaves this page.</p>
   </header>
 
@@ -171,8 +171,8 @@
        agree on every field over the conformance cases in <code>tests/fixtures/entailment_conformance.json</code>.</p>
     <p>Verdicts map onto the Python grades: <b>entailed</b> = SUPPORTS; <b>scope restricted</b>,
        <b>absolute vs conditional</b> and <b>dropped conjunct</b> are the PARTIAL grades of those three rules;
-       <b>neutral</b> is every other outcome (coverage under 50% or a one-sided negation, DOES_NOT_SUPPORT;
-       coverage under 80% or a missing number, PARTIAL). The rules read words, not meaning.</p>
+       <b>neutral</b> is every other outcome (coverage under 50%, a one-sided negation or a negation in another
+       sentence, DOES_NOT_SUPPORT; a number tied to the wrong words, coverage under 80% or a missing number, PARTIAL). The rules read words, not meaning.</p>
   </footer>
 </main>
 <script src="examples.js"></script>
